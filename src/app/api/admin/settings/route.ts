@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { settingsFormSchema } from "@/application/dto/settings-schema";
 import { settingsRepository } from "@/infrastructure/repositories/settings-repository";
 import { getAdminSession } from "@/infrastructure/auth/require-admin-session";
@@ -39,5 +40,9 @@ export async function PUT(request: Request) {
     facebookUrl: parsed.data.facebookUrl || undefined,
     instagramUrl: parsed.data.instagramUrl || undefined,
   });
+
+  // Purge the entire site cache to reflect global setting changes instantly
+  revalidatePath("/", "layout");
+
   return NextResponse.json(updated);
 }
