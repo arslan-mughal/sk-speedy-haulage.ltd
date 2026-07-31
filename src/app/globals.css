@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  /* --- Brand palette -----------------------------------------------------
+     Grounded in the trade itself: ink navy from cab livery and waybills,
+     signal amber from hazard tape and hi-vis, route blue for the map/route
+     motif used throughout the quote flow. */
+  --color-ink: #14213d;
+  --color-ink-dark: #0b1526;
+  --color-cargo: #fafaf7;
+  --color-cargo-dim: #f0eee6;
+  --color-cargo-line: #e4e1d6;
+  --color-amber: #f2a900;
+  --color-amber-dark: #c98800;
+  --color-route: #2c5f8a;
+  --color-route-dark: #1f4563;
+  --color-route-light: #e8f0f6;
+  --color-slate: #6b7280;
+  --color-slate-light: #9aa1ab;
+  --color-success: #2e7d5b;
+  --color-success-light: #e6f2ec;
+  --color-danger: #b3392c;
+  --color-danger-light: #fbe9e7;
+
+  /* --- Type ---------------------------------------------------------- */
+  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
+  --font-body: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --tracking-label: 0.08em;
+
+  --animate-dash: dash 1.4s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-cargo);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .label-eyebrow {
+    font-family: var(--font-mono);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+}

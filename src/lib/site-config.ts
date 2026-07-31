@@ -1,0 +1,43 @@
+import type { SiteSettings } from "@/domain/entities/site-settings";
+
+/**
+ * Structural, code-level site config — deployment URL and nav structure.
+ * These aren't content an admin edits day-to-day, so they stay in code
+ * rather than the database. For editable business details (name, phone,
+ * address, hours, etc.) see DEFAULT_SITE_SETTINGS below and
+ * src/infrastructure/repositories/settings-repository.ts.
+ */
+export const siteConfig = {
+  url: "https://www.waypointremovals.co.uk",
+  nav: [
+    { label: "Home", href: "/" },
+    { label: "Services", href: "/services" },
+    { label: "Areas", href: "/areas" },
+    { label: "Contact", href: "/contact" },
+  ],
+} as const;
+
+/**
+ * Seeded into the database on first read (see getSiteSettings in
+ * settings-repository.ts) and editable from /admin/settings from then on.
+ * This is only the fallback used to create that first row.
+ */
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  name: "Waypoint",
+  fullName: "Waypoint Removals & Haulage",
+  tagline: "Every move, mapped and handled with care.",
+  description:
+    "UK-wide removals and haulage for homes and offices. Get an instant online quote, or talk to a real crew before you book.",
+  phone: "0800 123 4567",
+  email: "hello@waypointremovals.co.uk",
+  addressLine1: "Unit 4, Riverside Trade Park",
+  addressLocality: "Birmingham",
+  addressPostcode: "B6 5RQ",
+  hours: [
+    { days: "Monday – Friday", time: "07:00 – 19:00" },
+    { days: "Saturday", time: "08:00 – 16:00" },
+    { days: "Sunday", time: "Closed — quotes still answered by email" },
+  ],
+  facebookUrl: "https://facebook.com/waypointremovals",
+  instagramUrl: "https://instagram.com/waypointremovals",
+};
