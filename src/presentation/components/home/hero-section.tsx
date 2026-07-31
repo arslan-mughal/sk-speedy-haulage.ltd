@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Phone } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 import { toTelHref } from "@/lib/format";
 import { Container, Eyebrow } from "@/presentation/components/ui/layout-primitives";
@@ -12,7 +12,7 @@ export async function HeroSection() {
   const settings = await getSiteSettings();
 
   return (
-    <section className="border-b border-ink/10 bg-gradient-to-b from-cargo-dim to-cargo">
+    <section className="border-b border-ink/10 bg-linear-to-b from-cargo-dim to-cargo">
       <Container className="grid grid-cols-1 items-center gap-12 py-16 md:grid-cols-2 md:py-24">
         <div className="flex flex-col gap-6">
           <Eyebrow>UK Removals &amp; Haulage</Eyebrow>
@@ -28,10 +28,12 @@ export async function HeroSection() {
               Get an instant quote <ArrowRight className="h-4 w-4" />
             </Link>
             <a
-              href={toTelHref(settings.phone)}
+              href={`https://wa.me/${settings.phone.replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
-              <Phone className="h-4 w-4" /> {settings.phone}
+              <MessageSquare className="h-4 w-4" /> Message on WhatsApp
             </a>
           </div>
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Phone } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 import { toTelHref } from "@/lib/format";
 import { Container } from "@/presentation/components/ui/layout-primitives";
@@ -23,12 +23,15 @@ export async function CtaBand() {
           <Link href="/quote" className={cn(buttonVariants({ variant: "dark", size: "lg" }))}>
             Get an instant quote <ArrowRight className="h-4 w-4" />
           </Link>
-          <a
-            href={toTelHref(settings.phone)}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "border-ink/30")}
-          >
-            <Phone className="h-4 w-4" /> {settings.phone}
-          </a>
+            <a
+              href={`https://wa.me/${settings.phone.replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+            >
+              <MessageSquare className="h-4 w-4" /> Message on WhatsApp
+            </a>
+
         </div>
       </Container>
     </section>
