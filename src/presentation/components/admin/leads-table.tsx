@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, MapPin, CalendarCheck, XCircle, CheckCircle2 } from "lucide-react";
+import { ChevronDown, MapPin, CalendarCheck, XCircle, CheckCircle2, FileDown } from "lucide-react";
 import type { QuoteRequestRecord, QuoteStatus } from "@/domain/entities/quote-request";
 import { QUOTE_STATUSES } from "@/domain/entities/quote-request";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -188,12 +188,23 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                 </div>
 
                 <div className="mt-4 border-t border-ink/10 pt-4 text-sm">
-                  <p className="font-medium text-ink">Inventory checklist</p>
-                  <p className="mt-1 text-xs text-slate">
-                    {lead.boxesEstimate ? `Approx. ${lead.boxesEstimate} boxes. ` : ""}
-                    See the PDF summary (via &quot;Download PDF&quot; on the customer&apos;s
-                    confirmation) for the full itemised checklist.
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-ink">Inventory checklist</p>
+                      <p className="mt-1 text-xs text-slate">
+                        {lead.boxesEstimate ? `Approx. ${lead.boxesEstimate} boxes. ` : ""}
+                        Full itemised checklist is in the quote PDF.
+                      </p>
+                    </div>
+                    <a
+                      href={`/api/quote/${lead.reference}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/5"
+                    >
+                      <FileDown className="h-3.5 w-3.5 shrink-0" /> Download PDF
+                    </a>
+                  </div>
                   {lead.notes && (
                     <>
                       <p className="mt-3 font-medium text-ink">Notes for the crew</p>
