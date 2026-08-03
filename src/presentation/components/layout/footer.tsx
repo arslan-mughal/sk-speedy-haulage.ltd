@@ -112,12 +112,16 @@ export async function Footer() {
                 <Mail className="h-4 w-4 shrink-0" /> {settings.email}
               </a>
             </li>
-            <li className="flex items-start gap-2.5 text-sm text-cargo/75">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                {settings.addressLine1}, {settings.addressLocality} {settings.addressPostcode}
-              </span>
-            </li>
+            {settings.addressLine1 && (
+              <li className="flex items-start gap-2.5 text-sm text-cargo/75">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {settings.addressLine1}
+                  {settings.addressLocality ? `, ${settings.addressLocality}` : ""}
+                  {settings.addressPostcode ? ` ${settings.addressPostcode}` : ""}
+                </span>
+              </li>
+            )}
           </ul>
         </div>
       </Container>

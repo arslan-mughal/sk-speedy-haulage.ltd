@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { settingsFormSchema } from "@/application/dto/settings-schema";
 import { settingsRepository } from "@/infrastructure/repositories/settings-repository";
 import { getAdminSession } from "@/infrastructure/auth/require-admin-session";
@@ -37,12 +36,13 @@ export async function PUT(request: Request) {
 
   const updated = await settingsRepository.update({
     ...parsed.data,
+    whatsappNumber: parsed.data.whatsappNumber || undefined,
+    addressLine1: parsed.data.addressLine1 || undefined,
+    addressLocality: parsed.data.addressLocality || undefined,
+    addressPostcode: parsed.data.addressPostcode || undefined,
     facebookUrl: parsed.data.facebookUrl || undefined,
     instagramUrl: parsed.data.instagramUrl || undefined,
+    quoteReferencePrefix: parsed.data.quoteReferencePrefix || undefined,
   });
-
-  // Purge the entire site cache to reflect global setting changes instantly
-  revalidatePath("/", "layout");
-
   return NextResponse.json(updated);
 }

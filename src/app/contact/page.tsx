@@ -52,17 +52,19 @@ export default async function ContactPage() {
                 <p className="text-sm text-slate">{settings.email}</p>
               </div>
             </a>
-            <div className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-5">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-route" />
-              <div>
-                <p className="text-sm font-semibold text-ink">Depot</p>
-                <p className="text-sm text-slate">
-                  {settings.addressLine1}
-                  <br />
-                  {settings.addressLocality} {settings.addressPostcode}
-                </p>
+            {settings.addressLine1 && (
+              <div className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-5">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-route" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">Depot</p>
+                  <p className="text-sm text-slate">
+                    {settings.addressLine1}
+                    {(settings.addressLocality || settings.addressPostcode) && <br />}
+                    {settings.addressLocality} {settings.addressPostcode}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
             <div className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-5">
               <Clock className="mt-0.5 h-5 w-5 shrink-0 text-route" />
               <div className="flex flex-col gap-1">

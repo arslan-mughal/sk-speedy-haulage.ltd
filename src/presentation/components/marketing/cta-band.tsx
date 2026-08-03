@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 import { toTelHref } from "@/lib/format";
 import { Container } from "@/presentation/components/ui/layout-primitives";
@@ -16,22 +16,19 @@ export async function CtaBand() {
           Ready to get moving?
         </h2>
         <p className="max-w-md text-sm text-ink/80">
-          Get a firm price range in minutes, or speak to the team if your move
-          has anything unusual about it.
+          Send us your move details, or speak to the team directly if your
+          move has anything unusual about it.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4">
           <Link href="/quote" className={cn(buttonVariants({ variant: "dark", size: "lg" }))}>
-            Get an instant quote <ArrowRight className="h-4 w-4" />
+            Request a quote <ArrowRight className="h-4 w-4" />
           </Link>
-            <a
-              href={`https://wa.me/${settings.phone.replace(/[^0-9]/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-            >
-              <MessageSquare className="h-4 w-4" /> Message on WhatsApp
-            </a>
-
+          <a
+            href={toTelHref(settings.phone)}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "border-ink/30")}
+          >
+            <Phone className="h-4 w-4" /> {settings.phone}
+          </a>
         </div>
       </Container>
     </section>

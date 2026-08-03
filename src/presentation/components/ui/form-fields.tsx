@@ -1,6 +1,12 @@
 import { forwardRef } from "react";
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type {
+  HTMLAttributes,
+  InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 import type { FieldValues, Path, UseFormRegister } from "react-hook-form";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function FieldShell({
@@ -193,5 +199,76 @@ export function RadioCardGroup<TFieldValues extends FieldValues>({
       </div>
       {error && <span className="text-xs font-medium text-danger">{error}</span>}
     </fieldset>
+  );
+}
+
+interface CheckboxItemProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+}
+
+export const CheckboxItem = forwardRef<HTMLInputElement, CheckboxItemProps>(
+  ({ label, id, className, ...props }, ref) => {
+    const fieldId = id ?? props.name ?? label;
+    return (
+      <label
+        htmlFor={fieldId}
+        className={cn(
+          "flex cursor-pointer items-center gap-2.5 rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-ink transition-colors has-[:checked]:border-ink has-[:checked]:bg-ink/5",
+          className
+        )}
+      >
+        <span className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 border-ink/25 has-[:checked]:border-ink has-[:checked]:bg-ink">
+          <input
+            ref={ref}
+            id={fieldId}
+            type="checkbox"
+            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            {...props}
+          />
+          <Check className="hidden h-3 w-3 text-white peer-checked:block" strokeWidth={3} />
+        </span>
+        {label}
+      </label>
+    );
+  }
+);
+CheckboxItem.displayName = "CheckboxItem";
+
+export function CheckboxGrid({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} {...props} />;
+}
+
+/** Wraps a field/group that only appears once a parent toggle is switched on. */
+export function ConditionalPanel({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn("rounded-lg border-l-2 border-amber bg-cargo-dim/60 p-4", className)}
+      {...props}
+    />
+  );
+}
+
+/** Groups a per-bedroom (or similar repeated) checklist inside the inventory step. */
+export function RoomBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-ink/20 bg-white p-4">
+      <p className="label-eyebrow mb-3 text-[11px] text-amber-dark">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+export function InventorySectionLabel({
+  className,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h4
+      className={cn(
+        "border-b border-cargo-line pb-2 text-xs font-bold uppercase tracking-wide text-ink",
+        className
+      )}
+      {...props}
+    />
   );
 }

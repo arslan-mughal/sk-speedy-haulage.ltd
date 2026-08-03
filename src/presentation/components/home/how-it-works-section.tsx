@@ -3,15 +3,15 @@ import { Section, Container, Eyebrow } from "@/presentation/components/ui/layout
 const steps = [
   {
     number: "01",
-    title: "Get your instant quote",
+    title: "Send us your move details",
     description:
       "Answer a few questions about both addresses and what's moving. Takes about three minutes.",
   },
   {
     number: "02",
-    title: "We confirm the details",
+    title: "We call you back",
     description:
-      "A real person checks access, timing and anything unusual, then locks in your price.",
+      "A real person reviews your details and calls to talk through price, crew, and timing.",
   },
   {
     number: "03",

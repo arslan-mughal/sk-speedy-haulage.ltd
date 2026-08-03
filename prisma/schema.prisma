@@ -35,10 +35,15 @@ model SiteSettings {
 
   phone String
   email String
+  // Number in international format for WhatsApp click-to-chat, e.g. 447123456789
+  // (no + or spaces). Leave unset to hide the floating WhatsApp button.
+  whatsappNumber String?
 
-  addressLine1    String
-  addressLocality String
-  addressPostcode String
+  // Address is optional — leave all three unset to hide it from the footer,
+  // contact page, and structured data entirely.
+  addressLine1    String?
+  addressLocality String?
+  addressPostcode String?
 
   // Array of { days: string, time: string }
   hours Json
@@ -46,27 +51,13 @@ model SiteSettings {
   facebookUrl  String?
   instagramUrl String?
 
+  // Short letters/numbers prefix used to build quote references, e.g.
+  // "SKSR" -> "SKSR-482913". Falls back to "REF" in code if left blank.
+  quoteReferencePrefix String?
+
   updatedAt DateTime @updatedAt
 
   @@map("site_settings")
-}
-
-// ---------------------------------------------------------------------------
-// Pricing rates and VAT — singleton row, edited from /admin/pricing
-// ---------------------------------------------------------------------------
-
-model PricingSettings {
-  id String @id // always "singleton" — see infrastructure/repositories/pricing-settings-repository.ts
-
-  // Full PricingRates object (src/domain/pricing/pricing-rates.ts) as JSON —
-  // ~30 individual rate fields live here rather than as separate columns,
-  // since they're always read/written as one unit and the shape is already
-  // centrally typed in the domain layer.
-  rates Json
-
-  updatedAt DateTime @updatedAt
-
-  @@map("pricing_settings")
 }
 
 // ---------------------------------------------------------------------------
@@ -85,41 +76,27 @@ enum QuoteStatus {
 }
 
 enum PropertyType {
-  FLAT
   HOUSE
+  FLAT
   OFFICE
-  STORAGE_UNIT
-  OTHER
 
   @@map("property_type")
 }
 
-enum PropertySize {
-  STUDIO
-  ONE_BED
-  TWO_BED
-  THREE_BED
-  FOUR_PLUS_BED
-  OFFICE_SMALL
-  OFFICE_LARGE
+enum OfficeSize {
+  SMALL
+  MEDIUM
+  LARGE
 
-  @@map("property_size")
+  @@map("office_size")
 }
 
-enum PackingOption {
-  NONE
+enum PackingType {
+  FULL
+  PARTIAL
   MATERIALS_ONLY
-  FULL_PACK
 
-  @@map("packing_option")
-}
-
-enum TimeWindow {
-  MORNING
-  AFTERNOON
-  FLEXIBLE
-
-  @@map("time_window")
+  @@map("packing_type")
 }
 
 model QuoteRequest {
@@ -130,60 +107,67 @@ model QuoteRequest {
   fullName String
   email    String
   phone    String
-  notes    String?
 
-  // --- move timing ------------------------------------------------------
-  moveDate            DateTime?
-  flexibleDate        Boolean    @default(false)
-  preferredTimeWindow TimeWindow @default(FLEXIBLE)
+  // --- general move details --------------------------------------------
+  moveDate     DateTime?
+  propertyType PropertyType
 
-  // --- pickup location ----------------------------------------------------
+  // Exactly one of the three blocks below is populated, matching
+  // propertyType — enforced at the application layer (zod), not the DB,
+  // so the schema stays simple and additive.
+
+  // --- house-specific ---------------------------------------------------
+  houseBedrooms Int?
+  houseFloors   Int?
+  hasGarage     Boolean @default(false)
+  hasGarden     Boolean @default(false)
+
+  // --- flat-specific ------------------------------------------------------
+  flatBedrooms Int?
+  hasBalcony   Boolean @default(false)
+
+  // --- office-specific ----------------------------------------------------
+  officeSize     OfficeSize?
+  deskCount      Int?
+  hasItEquipment Boolean @default(false)
+  hasMeetingRoom Boolean @default(false)
+
+  // --- pickup (collection) location ----------------------------------------
   pickupAddress               String
   pickupPostcode              String
-  pickupPropertyType          PropertyType
-  pickupFloor                 Int          @default(0)
-  pickupHasLift                Boolean      @default(false)
-  pickupParkingAvailable       Boolean      @default(true)
-  pickupParkingDistanceMeters  Int          @default(0)
-  pickupNarrowAccess            Boolean      @default(false)
+  pickupFloor                 Int     @default(0)
+  pickupHasLift                Boolean @default(false)
+  pickupParkingAvailable       Boolean @default(true)
+  pickupParkingDistanceMeters  Int?
 
-  // --- drop-off location ---------------------------------------------------
+  // --- drop-off (delivery) location -----------------------------------------
   dropAddress               String
   dropPostcode              String
-  dropPropertyType          PropertyType
-  dropFloor                 Int          @default(0)
-  dropHasLift                Boolean      @default(false)
-  dropParkingAvailable       Boolean      @default(true)
-  dropParkingDistanceMeters  Int          @default(0)
-  dropNarrowAccess            Boolean      @default(false)
+  dropFloor                 Int     @default(0)
+  dropHasLift                Boolean @default(false)
+  dropParkingAvailable       Boolean @default(true)
+  dropParkingDistanceMeters  Int?
 
-  // --- distance -----------------------------------------------------------
-  distanceMiles Float // manually entered by the customer today; swap for a
-  // Google Distance Matrix lookup later without touching the pricing engine
+  // Approximate distance between the two addresses, in miles.
+  approxDistanceMiles Int?
 
-  // --- inventory ------------------------------------------------------
-  propertySize     PropertySize
-  boxCount         Int     @default(0)
+  // --- inventory ----------------------------------------------------------
+  // Freeform checklist selections, keyed by property type / room / item id.
+  // Kept as JSON rather than individual columns since the item taxonomy is
+  // owned by the presentation layer and can change without a migration.
+  inventoryItems Json?
+  boxesEstimate  String?
+
   needsDisassembly Boolean @default(false)
-  largeItems       String? // free-text list, e.g. "piano, wardrobe x2"
-  hasPets          Boolean @default(false)
+  itemsForAssembly String? // only meaningful when needsDisassembly is true
 
-  // --- extra services -------------------------------------------------
-  packingOption       PackingOption @default(NONE)
-  needsStorage        Boolean       @default(false)
-  storageWeeks        Int           @default(0)
-  needsInsuranceCover Boolean       @default(false)
-  highValueItemsNote  String?
-  needsCleaning       Boolean       @default(false)
-  needsRubbishRemoval Boolean       @default(false)
+  packingService Boolean      @default(false)
+  packingType    PackingType? // only meaningful when packingService is true
 
-  // --- pricing output (stored in pence to avoid float rounding issues) ----
-  vehicleRecommendation String
-  crewSize               Int
-  estimatedPriceLowPence  Int
-  estimatedPriceHighPence Int
-  vatEnabled              Boolean @default(true)
-  vatRatePercent          Float   @default(20)
+  hasFragileItems Boolean @default(false)
+  fragileDetails  String? // only meaningful when hasFragileItems is true
+
+  notes String? @db.Text // free-text notes for the crew, optional
 
   status QuoteStatus @default(NEW)
   source String      @default("website")

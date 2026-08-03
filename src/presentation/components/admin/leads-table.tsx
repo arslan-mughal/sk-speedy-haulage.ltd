@@ -1,29 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, MapPin, Truck, Users } from "lucide-react";
-import type {
-  PackingOption,
-  QuoteRequestRecord,
-  QuoteStatus,
-  TimeWindow,
-} from "@/domain/entities/quote-request";
+import { ChevronDown, MapPin, CalendarCheck, XCircle, CheckCircle2 } from "lucide-react";
+import type { QuoteRequestRecord, QuoteStatus } from "@/domain/entities/quote-request";
 import { QUOTE_STATUSES } from "@/domain/entities/quote-request";
-import { formatPriceRange, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { StatusBadge, statusConfig } from "@/presentation/components/admin/status-badge";
+import { ReplyBox } from "@/presentation/components/admin/reply-box";
+import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const packingOptionLabels: Record<PackingOption, string> = {
-  NONE: "packs own boxes",
-  MATERIALS_ONLY: "materials delivered",
-  FULL_PACK: "full pack requested",
+const floorLabels: Record<number, string> = {
+  0: "Ground floor",
+  1: "1st floor",
+  2: "2nd floor",
+  3: "3rd floor",
+  4: "4th floor",
+  5: "5th floor",
 };
 
-const timeWindowLabels: Record<TimeWindow, string> = {
-  MORNING: "Morning",
-  AFTERNOON: "Afternoon",
-  FLEXIBLE: "Flexible",
-};
+function floorLabel(floor: number): string {
+  return floorLabels[floor] ?? `${floor}th floor+`;
+}
+
+function propertySummary(lead: QuoteRequestRecord): string {
+  if (lead.propertyType === "HOUSE" && lead.house) {
+    return `House · ${lead.house.bedrooms === 0 ? "Studio" : `${lead.house.bedrooms} bed`} · ${lead.house.floors} floor(s)`;
+  }
+  if (lead.propertyType === "FLAT" && lead.flat) {
+    return `Flat · ${lead.flat.bedrooms === 0 ? "Studio" : `${lead.flat.bedrooms} bed`}`;
+  }
+  if (lead.propertyType === "OFFICE" && lead.office) {
+    return `Office · ${lead.office.deskCount} desks`;
+  }
+  return lead.propertyType;
+}
 
 export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
   const [leads, setLeads] = useState(records);
@@ -42,6 +53,17 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
     } finally {
       setUpdatingId(null);
     }
+  }
+
+  async function sendReply(id: string, message: string) {
+    const res = await fetch(`/api/admin/leads/${id}/reply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    });
+    if (!res.ok) throw new Error("Failed to send reply");
+    const updated = (await res.json()) as QuoteRequestRecord;
+    setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
   }
 
   if (leads.length === 0) {
@@ -85,9 +107,6 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
               </div>
 
               <div className="flex shrink-0 items-center gap-4">
-                <span className="hidden font-mono text-sm text-ink sm:inline">
-                  {formatPriceRange(lead.estimatedPriceLowPence, lead.estimatedPriceHighPence)}
-                </span>
                 <StatusBadge status={lead.status} />
               </div>
             </button>
@@ -99,39 +118,30 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                     <div className="flex items-start gap-2">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-route" />
                       <div>
-                        <p className="font-medium text-ink">Pickup</p>
+                        <p className="font-medium text-ink">Collection</p>
                         <p className="text-slate">{lead.pickup.address}</p>
                         <p className="text-xs text-slate">
-                          Floor {lead.pickup.floor} ·{" "}
+                          {floorLabel(lead.pickup.floor)} ·{" "}
                           {lead.pickup.hasLift ? "Lift available" : "No lift"} ·{" "}
                           {lead.pickup.parkingAvailable
-                            ? `${lead.pickup.parkingDistanceMeters}m from parking`
+                            ? `${lead.pickup.parkingDistanceMeters ?? 0}m from parking`
                             : "No parking"}
-                          {lead.pickup.narrowAccess ? " · narrow access" : ""}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-dark" />
                       <div>
-                        <p className="font-medium text-ink">Drop-off</p>
+                        <p className="font-medium text-ink">Delivery</p>
                         <p className="text-slate">{lead.drop.address}</p>
                         <p className="text-xs text-slate">
-                          Floor {lead.drop.floor} ·{" "}
+                          {floorLabel(lead.drop.floor)} ·{" "}
                           {lead.drop.hasLift ? "Lift available" : "No lift"} ·{" "}
                           {lead.drop.parkingAvailable
-                            ? `${lead.drop.parkingDistanceMeters}m from parking`
+                            ? `${lead.drop.parkingDistanceMeters ?? 0}m from parking`
                             : "No parking"}
-                          {lead.drop.narrowAccess ? " · narrow access" : ""}
                         </p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-slate">
-                      <Truck className="h-4 w-4 text-route" />
-                      {lead.vehicleRecommendation}
-                      <span className="mx-1">·</span>
-                      <Users className="h-4 w-4 text-route" />
-                      {lead.crewSize}-person crew
                     </div>
                   </div>
 
@@ -142,58 +152,116 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                       <p className="text-slate">{lead.phone}</p>
                     </div>
                     <div>
-                      <p className="font-medium text-ink">Inventory</p>
+                      <p className="font-medium text-ink">Property</p>
                       <p className="text-slate">
-                        {lead.propertySize.replace(/_/g, " ").toLowerCase()} ·{" "}
-                        {lead.boxCount} boxes
-                        {lead.needsDisassembly ? " · disassembly needed" : ""}
-                        {lead.hasPets ? " · pets on site" : ""}
+                        {propertySummary(lead)}
+                        {lead.moveDate && ` · moving ${formatDate(lead.moveDate)}`}
                       </p>
-                      {lead.largeItems && <p className="text-xs text-slate">{lead.largeItems}</p>}
                     </div>
                     <div>
-                      <p className="font-medium text-ink">Extras</p>
+                      <p className="font-medium text-ink">Route</p>
                       <p className="text-slate">
-                        {packingOptionLabels[lead.packingOption]}
-                        {lead.needsStorage ? ` · storage (${lead.storageWeeks}w)` : ""}
-                        {lead.needsInsuranceCover ? " · enhanced cover" : ""}
-                        {lead.needsCleaning ? " · cleaning add-on" : ""}
-                        {lead.needsRubbishRemoval ? " · rubbish removal" : ""}
+                        {lead.approxDistanceMiles ? `${lead.approxDistanceMiles} miles` : "—"}
                       </p>
-                      {lead.highValueItemsNote && (
-                        <p className="text-xs text-slate">High value: {lead.highValueItemsNote}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-ink">Assembly / disassembly</p>
+                      <p className="text-slate">{lead.needsDisassembly ? "Yes" : "No"}</p>
+                      {lead.needsDisassembly && lead.itemsForAssembly && (
+                        <p className="text-xs text-slate">{lead.itemsForAssembly}</p>
                       )}
                     </div>
-                    <div className="text-xs text-slate">
-                      Preferred time: {timeWindowLabels[lead.preferredTimeWindow]}
-                      {lead.flexibleDate ? " · flexible date" : ""}
+                    <div>
+                      <p className="font-medium text-ink">Packing service</p>
+                      <p className="text-slate">
+                        {lead.packingService ? lead.packingType ?? "Requested" : "No"}
+                      </p>
                     </div>
-                    {lead.notes && (
-                      <div>
-                        <p className="font-medium text-ink">Notes</p>
-                        <p className="text-slate">{lead.notes}</p>
-                      </div>
-                    )}
+                    <div>
+                      <p className="font-medium text-ink">Fragile / high-value items</p>
+                      <p className="text-slate">{lead.hasFragileItems ? "Yes" : "No"}</p>
+                      {lead.hasFragileItems && lead.fragileDetails && (
+                        <p className="text-xs text-slate">{lead.fragileDetails}</p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center gap-3 border-t border-ink/10 pt-4">
-                  <label className="text-xs font-medium text-slate" htmlFor={`status-${lead.id}`}>
-                    Update status
-                  </label>
-                  <select
-                    id={`status-${lead.id}`}
-                    value={lead.status}
-                    disabled={updatingId === lead.id}
-                    onChange={(e) => handleStatusChange(lead.id, e.target.value as QuoteStatus)}
-                    className="h-9 rounded-lg border border-ink/15 bg-white px-3 text-sm text-ink"
-                  >
-                    {QUOTE_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {statusConfig[s].label}
-                      </option>
-                    ))}
-                  </select>
+                <div className="mt-4 border-t border-ink/10 pt-4 text-sm">
+                  <p className="font-medium text-ink">Inventory checklist</p>
+                  <p className="mt-1 text-xs text-slate">
+                    {lead.boxesEstimate ? `Approx. ${lead.boxesEstimate} boxes. ` : ""}
+                    See the PDF summary (via &quot;Download PDF&quot; on the customer&apos;s
+                    confirmation) for the full itemised checklist.
+                  </p>
+                  {lead.notes && (
+                    <>
+                      <p className="mt-3 font-medium text-ink">Notes for the crew</p>
+                      <p className="mt-1 whitespace-pre-wrap text-slate">{lead.notes}</p>
+                    </>
+                  )}
+                </div>
+
+                <div className="mt-5 flex flex-col gap-4 border-t border-ink/10 pt-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="text-xs font-medium text-slate" htmlFor={`status-${lead.id}`}>
+                      Update status
+                    </label>
+                    <select
+                      id={`status-${lead.id}`}
+                      value={lead.status}
+                      disabled={updatingId === lead.id}
+                      onChange={(e) => handleStatusChange(lead.id, e.target.value as QuoteStatus)}
+                      className="h-9 rounded-lg border border-ink/15 bg-white px-3 text-sm text-ink"
+                    >
+                      {QUOTE_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {statusConfig[s].label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={updatingId === lead.id || lead.status === "BOOKED"}
+                        onClick={() => handleStatusChange(lead.id, "BOOKED")}
+                      >
+                        <CalendarCheck className="h-4 w-4 shrink-0" /> Mark booked
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={updatingId === lead.id || lead.status === "COMPLETED"}
+                        onClick={() => handleStatusChange(lead.id, "COMPLETED")}
+                        className="text-success hover:bg-success-light"
+                      >
+                        <CheckCircle2 className="h-4 w-4 shrink-0" /> Mark completed
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={updatingId === lead.id || lead.status === "DECLINED"}
+                        onClick={() => handleStatusChange(lead.id, "DECLINED")}
+                        className="text-danger hover:bg-danger-light"
+                      >
+                        <XCircle className="h-4 w-4 shrink-0" /> Decline
+                      </Button>
+                    </div>
+                  </div>
+
+                  <ReplyBox
+                    onSend={(message) => sendReply(lead.id, message)}
+                    placeholder={`Reply to ${lead.fullName} about ${lead.reference} — sent to ${lead.email}`}
+                  />
+                  <p className="text-xs text-slate">
+                    Sending a reply automatically moves a <strong>New</strong> lead to{" "}
+                    <strong>Contacted</strong>.
+                  </p>
                 </div>
               </div>
             )}

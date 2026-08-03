@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PrismaContactMessageRepository } from "@/infrastructure/repositories/contact-message-repository";
+import { NodemailerMailer } from "@/infrastructure/email/nodemailer-mailer";
+import { notifyContactMessage } from "@/application/use-cases/notify-contact-message";
+import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 
 const repository = new PrismaContactMessageRepository();
+const mailer = new NodemailerMailer();
 
 const contactSchema = z.object({
   name: z.string().min(2).max(120),
@@ -28,7 +32,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    await repository.save(parsed.data);
+    const saved = await repository.save(parsed.data);
+
+    // Awaited deliberately: on serverless platforms the function can be
+    // frozen the instant a response is returned, so a fire-and-forget send
+    // risks never completing. notifyContactMessage() already catches its
+    // own errors, so this can't fail the request — it only adds latency.
+    const settings = await getSiteSettings();
+    await notifyContactMessage(mailer, settings.name, settings.email, saved);
+
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     console.error("Failed to save contact message", error);

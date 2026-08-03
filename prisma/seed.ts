@@ -1,7 +1,13 @@
-// ADD this line instead (adjust the relative path if necessary):
-import { prisma } from '../src/infrastructure/db/prisma';
+import "dotenv/config"; // Must be at the top to load .env variables
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import { hashPassword } from "../src/infrastructure/auth/password";
-import 'dotenv/config'; // <-- Add this at the absolute top of the file
+
+// Set up the PostgreSQL pool and Prisma adapter for Neon
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   const email = process.env.ADMIN_EMAIL;
@@ -35,4 +41,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });

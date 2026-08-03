@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/infrastructure/repositories/settings-reposito
 import { SiteChrome } from "@/presentation/components/layout/site-chrome";
 import { Header } from "@/presentation/components/layout/header";
 import { Footer } from "@/presentation/components/layout/footer";
+import { WhatsAppButton } from "@/presentation/components/marketing/whatsapp-button";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -78,13 +79,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     telephone: settings.phone,
     email: settings.email,
     url: siteConfig.url,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: settings.addressLine1,
-      addressLocality: settings.addressLocality,
-      postalCode: settings.addressPostcode,
-      addressCountry: "GB",
-    },
+    ...(settings.addressLine1 && {
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: settings.addressLine1,
+        addressLocality: settings.addressLocality,
+        postalCode: settings.addressPostcode,
+        addressCountry: "GB",
+      },
+    }),
     areaServed: "GB",
     openingHoursSpecification: settings.hours.map((h) => ({
       "@type": "OpeningHoursSpecification",
@@ -100,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <SiteChrome header={<Header settings={settings} />} footer={<Footer />}>
+        <SiteChrome header={<Header settings={settings} />} footer={<Footer />} whatsapp={<WhatsAppButton />}>
           {children}
         </SiteChrome>
       </body>

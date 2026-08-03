@@ -5,14 +5,18 @@ import { getAdminSession } from "@/infrastructure/auth/require-admin-session";
 
 const repository = new PrismaContactMessageRepository();
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const records = await repository.list();
-  return NextResponse.json({ records });
+  const { searchParams } = new URL(request.url);
+  const unreadOnly = searchParams.get("filter") === "unread";
+  const page = Number(searchParams.get("page") ?? "1") || 1;
+
+  const result = await repository.list({ unreadOnly, page, pageSize: 10 });
+  return NextResponse.json(result);
 }
 
 const updateSchema = z.object({

@@ -6,7 +6,11 @@ import type {
   ListQuotesResult,
 } from "@/application/ports/quote-repository";
 import { QUOTE_STATUSES } from "@/domain/entities/quote-request";
-import type { QuoteRequestRecord, QuoteStatus } from "@/domain/entities/quote-request";
+import type {
+  QuoteRequestRecord,
+  QuoteStatus,
+  InventoryItems,
+} from "@/domain/entities/quote-request";
 import type { Prisma, QuoteRequest as PrismaQuoteRequest } from "@prisma/client";
 
 // The domain's string-literal unions use the exact same values as the Prisma
@@ -23,116 +27,128 @@ function toRecord(row: PrismaQuoteRequest): QuoteRequestRecord {
     fullName: row.fullName,
     email: row.email,
     phone: row.phone,
-    notes: row.notes ?? undefined,
 
     moveDate: row.moveDate ? row.moveDate.toISOString() : undefined,
-    flexibleDate: row.flexibleDate,
-    preferredTimeWindow: row.preferredTimeWindow,
+    propertyType: row.propertyType,
+
+    house:
+      row.propertyType === "HOUSE"
+        ? {
+            bedrooms: row.houseBedrooms ?? 0,
+            floors: row.houseFloors ?? 1,
+            hasGarage: row.hasGarage,
+            hasGarden: row.hasGarden,
+          }
+        : undefined,
+    flat:
+      row.propertyType === "FLAT"
+        ? {
+            bedrooms: row.flatBedrooms ?? 0,
+            hasBalcony: row.hasBalcony,
+          }
+        : undefined,
+    office:
+      row.propertyType === "OFFICE"
+        ? {
+            size: row.officeSize ?? "SMALL",
+            deskCount: row.deskCount ?? 0,
+            hasItEquipment: row.hasItEquipment,
+            hasMeetingRoom: row.hasMeetingRoom,
+          }
+        : undefined,
 
     pickup: {
       address: row.pickupAddress,
       postcode: row.pickupPostcode,
-      propertyType: row.pickupPropertyType,
       floor: row.pickupFloor,
       hasLift: row.pickupHasLift,
       parkingAvailable: row.pickupParkingAvailable,
-      parkingDistanceMeters: row.pickupParkingDistanceMeters,
-      narrowAccess: row.pickupNarrowAccess,
+      parkingDistanceMeters: row.pickupParkingDistanceMeters ?? undefined,
     },
     drop: {
       address: row.dropAddress,
       postcode: row.dropPostcode,
-      propertyType: row.dropPropertyType,
       floor: row.dropFloor,
       hasLift: row.dropHasLift,
       parkingAvailable: row.dropParkingAvailable,
-      parkingDistanceMeters: row.dropParkingDistanceMeters,
-      narrowAccess: row.dropNarrowAccess,
+      parkingDistanceMeters: row.dropParkingDistanceMeters ?? undefined,
     },
-    distanceMiles: row.distanceMiles,
+    approxDistanceMiles: row.approxDistanceMiles ?? 0,
 
-    propertySize: row.propertySize,
-    boxCount: row.boxCount,
+    inventoryItems: (row.inventoryItems as InventoryItems | null) ?? {},
+    boxesEstimate: row.boxesEstimate ?? undefined,
+
     needsDisassembly: row.needsDisassembly,
-    largeItems: row.largeItems ?? undefined,
-    hasPets: row.hasPets,
+    itemsForAssembly: row.itemsForAssembly ?? undefined,
 
-    packingOption: row.packingOption,
-    needsStorage: row.needsStorage,
-    storageWeeks: row.storageWeeks,
-    needsInsuranceCover: row.needsInsuranceCover,
-    highValueItemsNote: row.highValueItemsNote ?? undefined,
-    needsCleaning: row.needsCleaning,
-    needsRubbishRemoval: row.needsRubbishRemoval,
+    packingService: row.packingService,
+    packingType: row.packingType ?? undefined,
 
-    vehicleRecommendation: row.vehicleRecommendation,
-    crewSize: row.crewSize,
-    estimatedPriceLowPence: row.estimatedPriceLowPence,
-    estimatedPriceHighPence: row.estimatedPriceHighPence,
-    vatEnabled: row.vatEnabled,
-    vatRatePercent: row.vatRatePercent,
-    breakdown: [],
+    hasFragileItems: row.hasFragileItems,
+    fragileDetails: row.fragileDetails ?? undefined,
+
+    notes: row.notes ?? undefined,
   };
 }
 
 export class PrismaQuoteRepository implements QuoteRepository {
-  async save({ input, estimate, reference }: SaveQuoteRequestArgs): Promise<QuoteRequestRecord> {
+  async save({ input, reference }: SaveQuoteRequestArgs): Promise<QuoteRequestRecord> {
     const row = await prisma.quoteRequest.create({
       data: {
         reference,
         fullName: input.fullName,
         email: input.email,
         phone: input.phone,
-        notes: input.notes,
 
         moveDate: input.moveDate ? new Date(input.moveDate) : undefined,
-        flexibleDate: input.flexibleDate,
-        preferredTimeWindow: input.preferredTimeWindow,
+        propertyType: input.propertyType,
+
+        houseBedrooms: input.house?.bedrooms,
+        houseFloors: input.house?.floors,
+        hasGarage: input.house?.hasGarage ?? false,
+        hasGarden: input.house?.hasGarden ?? false,
+
+        flatBedrooms: input.flat?.bedrooms,
+        hasBalcony: input.flat?.hasBalcony ?? false,
+
+        officeSize: input.office?.size,
+        deskCount: input.office?.deskCount,
+        hasItEquipment: input.office?.hasItEquipment ?? false,
+        hasMeetingRoom: input.office?.hasMeetingRoom ?? false,
 
         pickupAddress: input.pickup.address,
         pickupPostcode: input.pickup.postcode,
-        pickupPropertyType: input.pickup.propertyType,
         pickupFloor: input.pickup.floor,
         pickupHasLift: input.pickup.hasLift,
         pickupParkingAvailable: input.pickup.parkingAvailable,
         pickupParkingDistanceMeters: input.pickup.parkingDistanceMeters,
-        pickupNarrowAccess: input.pickup.narrowAccess,
 
         dropAddress: input.drop.address,
         dropPostcode: input.drop.postcode,
-        dropPropertyType: input.drop.propertyType,
         dropFloor: input.drop.floor,
         dropHasLift: input.drop.hasLift,
         dropParkingAvailable: input.drop.parkingAvailable,
         dropParkingDistanceMeters: input.drop.parkingDistanceMeters,
-        dropNarrowAccess: input.drop.narrowAccess,
 
-        distanceMiles: input.distanceMiles,
+        approxDistanceMiles: input.approxDistanceMiles,
 
-        propertySize: input.propertySize,
-        boxCount: input.boxCount,
+        inventoryItems: input.inventoryItems as Prisma.InputJsonValue,
+        boxesEstimate: input.boxesEstimate,
+
         needsDisassembly: input.needsDisassembly,
-        largeItems: input.largeItems,
-        hasPets: input.hasPets,
+        itemsForAssembly: input.itemsForAssembly,
 
-        packingOption: input.packingOption,
-        needsStorage: input.needsStorage,
-        storageWeeks: input.storageWeeks,
-        needsInsuranceCover: input.needsInsuranceCover,
-        highValueItemsNote: input.highValueItemsNote,
-        needsCleaning: input.needsCleaning,
-        needsRubbishRemoval: input.needsRubbishRemoval,
+        packingService: input.packingService,
+        packingType: input.packingType,
 
-        vehicleRecommendation: estimate.vehicleRecommendation,
-        crewSize: estimate.crewSize,
-        estimatedPriceLowPence: estimate.estimatedPriceLowPence,
-        estimatedPriceHighPence: estimate.estimatedPriceHighPence,
-        vatEnabled: estimate.vatEnabled,
-        vatRatePercent: estimate.vatRatePercent,
+        hasFragileItems: input.hasFragileItems,
+        fragileDetails: input.fragileDetails,
+
+        notes: input.notes,
       },
     });
 
-    return { ...toRecord(row), breakdown: estimate.breakdown };
+    return toRecord(row);
   }
 
   async list({ status, page, pageSize }: ListQuotesArgs): Promise<ListQuotesResult> {
@@ -171,5 +187,15 @@ export class PrismaQuoteRepository implements QuoteRepository {
     for (const row of rows) counts[row.status as QuoteStatus] = row._count.status;
 
     return counts;
+  }
+
+  async findByReference(reference: string): Promise<QuoteRequestRecord | null> {
+    const row = await prisma.quoteRequest.findUnique({ where: { reference } });
+    return row ? toRecord(row) : null;
+  }
+
+  async findById(id: string): Promise<QuoteRequestRecord | null> {
+    const row = await prisma.quoteRequest.findUnique({ where: { id } });
+    return row ? toRecord(row) : null;
   }
 }

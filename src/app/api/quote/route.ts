@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { quoteFormSchema } from "@/application/dto/quote-schema";
 import { submitQuoteRequest } from "@/application/use-cases/submit-quote-request";
+import { notifyQuoteRequest } from "@/application/use-cases/notify-quote-request";
 import { PrismaQuoteRepository } from "@/infrastructure/repositories/prisma-quote-repository";
-import { getPricingRates } from "@/infrastructure/repositories/pricing-settings-repository";
+import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
+import { NodemailerMailer } from "@/infrastructure/email/nodemailer-mailer";
 
 const repository = new PrismaQuoteRepository();
+const mailer = new NodemailerMailer();
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -23,25 +26,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const rates = await getPricingRates();
-    const record = await submitQuoteRequest(repository, parsed.data, rates);
-    return NextResponse.json(
-      {
-        reference: record.reference,
-        estimatedPriceLowPence: record.estimatedPriceLowPence,
-        estimatedPriceHighPence: record.estimatedPriceHighPence,
-        vehicleRecommendation: record.vehicleRecommendation,
-        crewSize: record.crewSize,
-        breakdown: record.breakdown,
-        vatEnabled: record.vatEnabled,
-        vatRatePercent: record.vatRatePercent,
-      },
-      { status: 201 }
-    );
+    const settings = await getSiteSettings();
+    const record = await submitQuoteRequest(repository, parsed.data, settings.quoteReferencePrefix);
+
+    await notifyQuoteRequest(mailer, settings.name, settings.email, record);
+
+    return NextResponse.json({ reference: record.reference }, { status: 201 });
   } catch (error) {
     console.error("Failed to submit quote request", error);
     return NextResponse.json(
-      { error: "Something went wrong generating your quote. Please try again." },
+      { error: "Something went wrong submitting your quote. Please try again." },
       { status: 500 }
     );
   }

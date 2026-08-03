@@ -6,7 +6,7 @@ import { QuoteWizard } from "@/presentation/components/quote/quote-wizard";
 export const metadata: Metadata = {
   title: "Get a Quote",
   description:
-    "Get an instant price range for your removal in minutes — pickup and drop-off details, inventory, and any extras.",
+    "Tell us about your move — pickup and drop-off details, inventory, and any extras — and our team will get back to you with a quote.",
 };
 
 export default async function QuotePage() {
@@ -16,16 +16,19 @@ export default async function QuotePage() {
     <Section className="pb-24 pt-12">
       <Container className="max-w-3xl">
         <div className="mb-10 text-center">
-          <Eyebrow className="justify-center">Instant quote</Eyebrow>
+          <Eyebrow className="justify-center">Request a quote</Eyebrow>
           <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">
-            Let&apos;s price up your move
+            Tell us about your move
           </h1>
           <p className="mt-3 text-slate">
-            Takes about three minutes. No card details, no obligation to book.
+            Takes about three minutes. We&apos;ll be in touch with a quote — no card details, no
+            obligation to book.
           </p>
         </div>
 
-        <QuoteWizard contact={{ phone: settings.phone, email: settings.email }} />
+        <QuoteWizard
+          contact={{ phone: settings.phone, email: settings.email, whatsappNumber: settings.whatsappNumber }}
+        />
       </Container>
     </Section>
   );

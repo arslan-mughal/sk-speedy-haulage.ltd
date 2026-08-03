@@ -27,9 +27,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   fullName: "Waypoint Removals & Haulage",
   tagline: "Every move, mapped and handled with care.",
   description:
-    "UK-wide removals and haulage for homes and offices. Get an instant online quote, or talk to a real crew before you book.",
+    "UK-wide removals and haulage for homes and offices. Send us your move details and we'll get back to you with a quote.",
   phone: "0800 123 4567",
   email: "hello@waypointremovals.co.uk",
+  whatsappNumber: undefined,
   addressLine1: "Unit 4, Riverside Trade Park",
   addressLocality: "Birmingham",
   addressPostcode: "B6 5RQ",
@@ -40,4 +41,5 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ],
   facebookUrl: "https://facebook.com/waypointremovals",
   instagramUrl: "https://instagram.com/waypointremovals",
+  quoteReferencePrefix: "WPT",
 };

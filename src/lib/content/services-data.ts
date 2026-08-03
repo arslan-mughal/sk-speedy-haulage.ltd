@@ -64,18 +64,6 @@ export const services: ServiceItem[] = [
     ],
   },
   {
-    slug: "storage",
-    icon: "warehouse",
-    title: "Storage Solutions",
-    summary:
-      "Clean, dry, monitored storage by the week or month — on its own or bolted onto a move.",
-    details: [
-      "Container and pallet storage options",
-      "Inventoried in and out, so nothing goes missing in between",
-      "Flexible notice, no long lock-in contracts",
-    ],
-  },
-  {
     slug: "disassembly",
     icon: "wrench",
     title: "Furniture Disassembly & Reassembly",
@@ -85,18 +73,6 @@ export const services: ServiceItem[] = [
       "Fixings bagged and taped to the matching piece",
       "Wardrobes, beds, cots, desks and modular furniture",
       "Rebuilt on arrival as part of the same visit",
-    ],
-  },
-  {
-    slug: "specialist-items",
-    icon: "piano",
-    title: "Piano & Specialist Items",
-    summary:
-      "Pianos, safes, pool tables and other awkward, heavy, or high-value items moved with the right gear.",
-    details: [
-      "Purpose-built piano boards, skates and ramps",
-      "Two-plus crew as standard for specialist lifts",
-      "Available as an add-on to a full house move or on its own",
     ],
   },
   {

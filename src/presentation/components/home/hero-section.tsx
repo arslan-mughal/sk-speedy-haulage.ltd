@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 import { toTelHref } from "@/lib/format";
 import { Container, Eyebrow } from "@/presentation/components/ui/layout-primitives";
@@ -12,7 +12,7 @@ export async function HeroSection() {
   const settings = await getSiteSettings();
 
   return (
-    <section className="border-b border-ink/10 bg-linear-to-b from-cargo-dim to-cargo">
+    <section className="border-b border-ink/10 bg-gradient-to-b from-cargo-dim to-cargo">
       <Container className="grid grid-cols-1 items-center gap-12 py-16 md:grid-cols-2 md:py-24">
         <div className="flex flex-col gap-6">
           <Eyebrow>UK Removals &amp; Haulage</Eyebrow>
@@ -20,20 +20,18 @@ export async function HeroSection() {
             Every move, mapped and handled with care.
           </h1>
           <p className="max-w-md text-lg leading-relaxed text-slate">
-            Tell us the pickup, the drop-off, and what needs moving — get a real
-            price range in minutes, no call needed. Book when you&apos;re ready.
+            Tell us the pickup, the drop-off, and what needs moving — we&apos;ll
+            call you back with a proper quote, tailored to your move.
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/quote" className={buttonVariants({ size: "lg" })}>
-              Get an instant quote <ArrowRight className="h-4 w-4" />
+              Request a quote <ArrowRight className="h-4 w-4" />
             </Link>
             <a
-              href={`https://wa.me/${settings.phone.replace(/[^0-9]/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={toTelHref(settings.phone)}
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
-              <MessageSquare className="h-4 w-4" /> Message on WhatsApp
+              <Phone className="h-4 w-4" /> {settings.phone}
             </a>
           </div>
 
