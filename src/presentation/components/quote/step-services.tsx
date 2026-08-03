@@ -30,8 +30,8 @@ export function StepServices({ register, errors, needsDisassembly }: StepService
         label="List of all items / full inventory"
         placeholder="List everything that needs moving, room by room if helpful"
         rows={6}
-        {...register("fullInventory")}
-        error={errors.fullInventory?.message}
+        {...register("inventoryItems")}
+        error={errors.inventoryItems?.message}
       />
     </div>
   );
