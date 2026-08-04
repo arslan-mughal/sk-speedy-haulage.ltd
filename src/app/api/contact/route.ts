@@ -4,6 +4,9 @@ import { PrismaContactMessageRepository } from "@/infrastructure/repositories/co
 import { NodemailerMailer } from "@/infrastructure/email/nodemailer-mailer";
 import { notifyContactMessage } from "@/application/use-cases/notify-contact-message";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
+import { checkSpamGuard, HONEYPOT_FIELD_NAME, FORM_TIMESTAMP_FIELD_NAME } from "@/lib/spam-protection";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
 
 const repository = new PrismaContactMessageRepository();
 const mailer = new NodemailerMailer();
@@ -15,12 +18,42 @@ const contactSchema = z.object({
   message: z.string().min(10, "Tell us a little more about your move").max(2000),
 });
 
+const RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 }; // 5 messages/hour/IP
+
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`contact:${ip}`, RATE_LIMIT);
+  if (rateLimit.limited) {
+    return NextResponse.json(
+      { error: "Too many messages sent. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const rawBody = body as Record<string, unknown>;
+  const spamCheck = checkSpamGuard({
+    honeypot: rawBody[HONEYPOT_FIELD_NAME],
+    formRenderedAt: rawBody[FORM_TIMESTAMP_FIELD_NAME],
+  });
+  if (spamCheck.spam) {
+    if (spamCheck.reason === "honeypot") {
+      // Don't tip off the bot — respond as if the message was sent, but
+      // never touch the database or send an email.
+      console.warn("Contact form: honeypot triggered, discarding silently");
+      return NextResponse.json({ ok: true }, { status: 201 });
+    }
+    console.warn(`Contact form: spam guard rejected submission (${spamCheck.reason})`);
+    return NextResponse.json(
+      { error: "Something went wrong sending your message. Please refresh the page and try again." },
+      { status: 422 }
+    );
   }
 
   const parsed = contactSchema.safeParse(body);

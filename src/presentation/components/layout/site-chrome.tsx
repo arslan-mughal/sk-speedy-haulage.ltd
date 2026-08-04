@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { BackToTopButton } from "@/presentation/components/marketing/back-to-top-button";
+import { CookieConsentBanner } from "@/presentation/components/marketing/cookie-consent-banner";
 
 /**
  * Hides the public header/footer/floating buttons on admin routes. Header,
@@ -37,6 +38,7 @@ export function SiteChrome({
       {footer}
       {whatsapp}
       <BackToTopButton />
+      <CookieConsentBanner />
     </>
   );
 }

@@ -10,6 +10,7 @@ import {
   LogOut,
   ExternalLink,
   Settings,
+  FileText,
   Menu,
   X,
   PanelLeftClose,
@@ -22,6 +23,7 @@ const links = [
   { href: "/admin/leads", label: "Leads", icon: ListChecks },
   { href: "/admin/messages", label: "Messages", icon: MessageSquare },
   { href: "/admin/settings", label: "Site settings", icon: Settings },
+  { href: "/admin/legal-pages", label: "Legal pages", icon: FileText },
 ];
 
 const POLL_INTERVAL_MS = 20_000;

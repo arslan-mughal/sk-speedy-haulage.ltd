@@ -105,11 +105,11 @@ function propertySummary(record: QuoteRequestRecord): string {
   return record.propertyType;
 }
 
-/** Flattens a checked-items object into a comma-separated list of labels. */
-function checkedList(checklist?: Record<string, boolean>): string {
+/** Flattens a quantity-items object into a comma-separated "item x2" list. */
+function checkedList(checklist?: Record<string, number>): string {
   if (!checklist) return "—";
-  const keys = Object.keys(checklist).filter((k) => checklist[k]);
-  return keys.length ? keys.join(", ") : "—";
+  const entries = Object.entries(checklist).filter(([, qty]) => qty > 0);
+  return entries.length ? entries.map(([key, qty]) => `${key} x${qty}`).join(", ") : "—";
 }
 
 export function QuotePdfDocument({

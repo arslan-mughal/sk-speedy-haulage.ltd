@@ -47,8 +47,8 @@ export interface LocationDetails {
   parkingDistanceMeters?: number;
 }
 
-/** A simple "which of these did you tick" checklist, keyed by item id. */
-export type InventoryChecklist = Record<string, boolean>;
+/** A simple "how many of these" checklist, keyed by item id, valued by quantity. */
+export type InventoryChecklist = Record<string, number>;
 
 export interface HouseDetails {
   bedrooms: number;

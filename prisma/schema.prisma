@@ -181,6 +181,25 @@ model QuoteRequest {
 }
 
 // ---------------------------------------------------------------------------
+// Legal pages — Privacy Policy, Terms & Conditions, Cookie Policy. One row
+// per page, keyed by a fixed slug, edited from /admin/legal-pages. Content
+// is stored as plain text (paragraphs separated by a blank line) rather than
+// HTML/markdown so the public pages never need to render admin-supplied
+// markup — see legal-page-view.tsx.
+// ---------------------------------------------------------------------------
+
+model LegalPage {
+  id String @id // slug, e.g. "privacy-policy" — see LEGAL_PAGE_SLUGS in lib/content/legal-pages-data.ts
+
+  title   String
+  content String @db.Text
+
+  updatedAt DateTime @updatedAt
+
+  @@map("legal_pages")
+}
+
+// ---------------------------------------------------------------------------
 // Simple contact form submissions
 // ---------------------------------------------------------------------------
 

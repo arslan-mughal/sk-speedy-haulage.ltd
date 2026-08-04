@@ -5,8 +5,9 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
-import type { FieldValues, Path, UseFormRegister } from "react-hook-form";
-import { Check } from "lucide-react";
+import type { Control, FieldValues, Path, UseFormRegister } from "react-hook-form";
+import { useController } from "react-hook-form";
+import { Check, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function FieldShell({
@@ -235,6 +236,78 @@ export const CheckboxItem = forwardRef<HTMLInputElement, CheckboxItemProps>(
 CheckboxItem.displayName = "CheckboxItem";
 
 export function CheckboxGrid({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} {...props} />;
+}
+
+interface QuantityItemProps<TFieldValues extends FieldValues> {
+  label: string;
+  name: Path<TFieldValues>;
+  control: Control<TFieldValues>;
+  max?: number;
+}
+
+/** A "how many of these" row — small number box with +/- steppers, replacing a plain checkbox. */
+export function QuantityItem<TFieldValues extends FieldValues>({
+  label,
+  name,
+  control,
+  max = 20,
+}: QuantityItemProps<TFieldValues>) {
+  const { field } = useController({ name, control, defaultValue: 0 as never });
+  const value = typeof field.value === "number" ? field.value : 0;
+
+  function setValue(next: number) {
+    field.onChange(Math.max(0, Math.min(max, next)));
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-ink transition-colors",
+        value > 0 && "border-ink bg-ink/5"
+      )}
+    >
+      <span>{label}</span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setValue(value - 1)}
+          disabled={value <= 0}
+          aria-label={`Decrease ${label}`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-ink/15 text-ink transition-colors hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={max}
+          value={value}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            setValue(Number.isNaN(parsed) ? 0 : parsed);
+          }}
+          onFocus={(e) => e.target.select()}
+          onBlur={field.onBlur}
+          aria-label={label}
+          className="h-7 w-11 shrink-0 rounded-md border border-ink/15 bg-white text-center text-sm text-ink focus:border-route focus:outline-none focus:ring-2 focus:ring-route/20"
+        />
+        <button
+          type="button"
+          onClick={() => setValue(value + 1)}
+          disabled={value >= max}
+          aria-label={`Increase ${label}`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-ink/15 text-ink transition-colors hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function QuantityGrid({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} {...props} />;
 }
 

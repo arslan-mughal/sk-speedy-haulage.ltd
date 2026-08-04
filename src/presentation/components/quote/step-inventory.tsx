@@ -6,8 +6,8 @@ import {
   ToggleField,
   TextAreaField,
   ConditionalPanel,
-  CheckboxItem,
-  CheckboxGrid,
+  QuantityItem,
+  QuantityGrid,
   RoomBlock,
   InventorySectionLabel,
 } from "@/presentation/components/ui/form-fields";
@@ -124,23 +124,23 @@ const packingTypeOptions = [
   { value: "MATERIALS_ONLY", label: "Packing materials only (self-pack)" },
 ];
 
-function CheckboxRow({
+function QuantityRow({
   items,
-  register,
+  control,
   base,
 }: {
   items: readonly (readonly [string, string])[];
-  register: UseFormRegister<QuoteFormValues>;
+  control: Control<QuoteFormValues>;
   base: string;
 }) {
   return (
-    <CheckboxGrid>
+    <QuantityGrid>
       {items.map(([key, label]) => (
         // Item taxonomy lives in the presentation layer (see domain/entities/quote-request.ts),
-        // so this dynamic path is intentional — every leaf here is a plain boolean.
-        <CheckboxItem key={key} label={label} {...register(`${base}.${key}` as never)} />
+        // so this dynamic path is intentional — every leaf here is a plain quantity.
+        <QuantityItem key={key} label={label} name={`${base}.${key}` as never} control={control} />
       ))}
-    </CheckboxGrid>
+    </QuantityGrid>
   );
 }
 
@@ -168,13 +168,13 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <InventorySectionLabel>Living room</InventorySectionLabel>
-            <CheckboxRow items={livingItems} register={register} base="inventoryItems.house.living" />
+            <QuantityRow items={livingItems} control={control} base="inventoryItems.house.living" />
           </div>
           <div className="flex flex-col gap-3">
             <InventorySectionLabel>Kitchen &amp; dining</InventorySectionLabel>
-            <CheckboxRow
+            <QuantityRow
               items={houseKitchenItems}
-              register={register}
+              control={control}
               base="inventoryItems.house.kitchen"
             />
           </div>
@@ -184,9 +184,9 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
               <div className="flex flex-col gap-3">
                 {Array.from({ length: houseBedroomCount }).map((_, i) => (
                   <RoomBlock key={i} title={`Bedroom ${i + 1}`}>
-                    <CheckboxRow
+                    <QuantityRow
                       items={bedroomItems}
-                      register={register}
+                      control={control}
                       base={`inventoryItems.house.bedrooms.${i}`}
                     />
                   </RoomBlock>
@@ -197,13 +197,13 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
           {hasGarage && (
             <div className="flex flex-col gap-3">
               <InventorySectionLabel>Garage</InventorySectionLabel>
-              <CheckboxRow items={garageItems} register={register} base="inventoryItems.house.garage" />
+              <QuantityRow items={garageItems} control={control} base="inventoryItems.house.garage" />
             </div>
           )}
           {hasGarden && (
             <div className="flex flex-col gap-3">
               <InventorySectionLabel>Garden</InventorySectionLabel>
-              <CheckboxRow items={gardenItems} register={register} base="inventoryItems.house.garden" />
+              <QuantityRow items={gardenItems} control={control} base="inventoryItems.house.garden" />
             </div>
           )}
           <SelectField label="Approximate number of boxes" options={houseBoxOptions} {...register("boxesEstimate")} />
@@ -214,13 +214,13 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <InventorySectionLabel>Main living area</InventorySectionLabel>
-            <CheckboxRow items={livingItems.slice(0, 4)} register={register} base="inventoryItems.flat.main" />
+            <QuantityRow items={livingItems.slice(0, 4)} control={control} base="inventoryItems.flat.main" />
           </div>
           <div className="flex flex-col gap-3">
             <InventorySectionLabel>Kitchen</InventorySectionLabel>
-            <CheckboxRow
+            <QuantityRow
               items={flatKitchenItems}
-              register={register}
+              control={control}
               base="inventoryItems.flat.kitchen"
             />
           </div>
@@ -230,9 +230,9 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
               <div className="flex flex-col gap-3">
                 {Array.from({ length: flatBedroomCount }).map((_, i) => (
                   <RoomBlock key={i} title={`Bedroom ${i + 1}`}>
-                    <CheckboxRow
+                    <QuantityRow
                       items={flatBedroomItems}
-                      register={register}
+                      control={control}
                       base={`inventoryItems.flat.bedrooms.${i}`}
                     />
                   </RoomBlock>
@@ -243,7 +243,7 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
           {hasBalcony && (
             <div className="flex flex-col gap-3">
               <InventorySectionLabel>Balcony / storage</InventorySectionLabel>
-              <CheckboxRow items={balconyItems} register={register} base="inventoryItems.flat.balcony" />
+              <QuantityRow items={balconyItems} control={control} base="inventoryItems.flat.balcony" />
             </div>
           )}
           <SelectField label="Approximate number of boxes" options={flatBoxOptions} {...register("boxesEstimate")} />
@@ -254,24 +254,24 @@ export function StepInventory({ register, errors, control }: StepInventoryProps)
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <InventorySectionLabel>Furniture</InventorySectionLabel>
-            <CheckboxRow
+            <QuantityRow
               items={officeFurnitureItems}
-              register={register}
+              control={control}
               base="inventoryItems.office.furniture"
             />
           </div>
           {hasItEquipment && (
             <div className="flex flex-col gap-3">
               <InventorySectionLabel>IT equipment</InventorySectionLabel>
-              <CheckboxRow items={officeItItems} register={register} base="inventoryItems.office.it" />
+              <QuantityRow items={officeItItems} control={control} base="inventoryItems.office.it" />
             </div>
           )}
           {hasMeetingRoom && (
             <div className="flex flex-col gap-3">
               <InventorySectionLabel>Meeting room</InventorySectionLabel>
-              <CheckboxRow
+              <QuantityRow
                 items={officeMeetingItems}
-                register={register}
+                control={control}
                 base="inventoryItems.office.meeting"
               />
             </div>

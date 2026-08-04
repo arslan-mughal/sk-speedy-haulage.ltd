@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/infrastructure/repositories/settings-reposito
 import { toTelHref } from "@/lib/format";
 import { services } from "@/lib/content/services-data";
 import { Container } from "@/presentation/components/ui/layout-primitives";
+import { CookiePreferencesLink } from "@/presentation/components/marketing/cookie-consent-banner";
 
 function FacebookIcon() {
   return (
@@ -127,10 +128,22 @@ export async function Footer() {
       </Container>
 
       <div className="border-t border-cargo/10 py-6">
-        <Container className="flex flex-col items-center justify-between gap-2 text-xs text-cargo/50 md:flex-row">
+        <Container className="flex flex-col items-center justify-between gap-3 text-xs text-cargo/50 md:flex-row">
           <span>
             &copy; {new Date().getFullYear()} {settings.fullName}. All rights reserved.
           </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link href="/privacy-policy" className="hover:text-amber">
+              Privacy Policy
+            </Link>
+            <Link href="/terms-conditions" className="hover:text-amber">
+              Terms &amp; Conditions
+            </Link>
+            <Link href="/cookie-policy" className="hover:text-amber">
+              Cookie Policy
+            </Link>
+            <CookiePreferencesLink />
+          </div>
           <span className="font-mono">Registered in England &amp; Wales</span>
         </Container>
       </div>

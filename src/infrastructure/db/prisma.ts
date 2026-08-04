@@ -1,5 +1,6 @@
 // If you updated your schema to use a custom output (which is recommended in Prisma 7), 
 // change this import to your local path (e.g., import { PrismaClient } from '../generated/prisma/client')
+
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 

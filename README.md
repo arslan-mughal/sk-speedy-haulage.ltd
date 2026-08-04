@@ -59,10 +59,11 @@ set in `.env` — the seed script creates that account for you).
 
 > **Already set up the database from an earlier version of this project?**
 > This build adds new tables/columns (`SiteSettings`, `PricingSettings`,
-> contact message read-status, VAT fields on quotes, and several new quote
-> fields). Run
-> `npx prisma migrate dev --name add-pricing-settings-and-vat` to bring
-> your database up to date — it won't touch existing leads or messages.
+> contact message read-status, VAT fields on quotes, several new quote
+> fields, and — most recently — a `LegalPage` table for the Privacy
+> Policy / Terms & Conditions / Cookie Policy pages). Run
+> `npx prisma migrate dev` to bring your database up to date — it won't
+> touch existing leads or messages.
 
 ### Environment variables
 
@@ -114,6 +115,16 @@ npm run db:seed           # re-run the seed script on its own
 - Every quote submission and contact message is persisted to Postgres, and
   each quote permanently records the VAT rate that applied to it at the
   time — so changing VAT settings later never rewrites historical quotes
+- **Spam protection** on the contact form and quote wizard — honeypot field
+  + minimum-fill-time check (`src/lib/spam-protection.ts`) plus IP-based
+  rate limiting (`src/lib/rate-limit.ts`), no third-party CAPTCHA required.
+  See "Spam protection" below.
+- **Cookie consent banner** plus admin-editable **Privacy Policy**,
+  **Terms & Conditions**, and **Cookie Policy** pages, linked from the
+  footer on every page. See "Legal pages" below.
+- Admin panel:
+  - **Legal pages** — edit the title/content of the three pages above,
+    live immediately, no redeploy
 
 **Worth adding before a real launch:**
 - **Distance calculation** is a manual field today (`distanceMiles` in the
@@ -133,6 +144,15 @@ npm run db:seed           # re-run the seed script on its own
 - **Favicon / OG image** — see `public/README.md`.
 - Admin panel currently has one shared login; if more than one person needs
   access with different permissions, extend `AdminUser` with a role field.
+- The rate limiter in `src/lib/rate-limit.ts` is in-memory, which is fine
+  for a single Node process but resets on deploy and won't share state
+  across multiple instances/replicas — swap it for Redis/Upstash if this
+  gets deployed behind a load balancer or on serverless with concurrency.
+- If spam gets past the honeypot/time-trap despite that (targeted, not
+  scripted, abuse), the natural next layer is a challenge like Cloudflare
+  Turnstile or hCaptcha on both forms — deliberately left out for now to
+  avoid an extra dependency, external service, and consent-banner wrinkle
+  until there's evidence it's actually needed.
 
 ## Pricing & VAT
 
@@ -188,6 +208,56 @@ page metadata all read from this at request time, so a settings change is
 live immediately with no redeploy. `site-config.ts` still holds the
 deployment URL and nav structure, which are code-level concerns rather than
 day-to-day editable content.
+
+## Spam protection
+
+The contact form and quote wizard share the same two-part guard, applied in
+the API route before anything touches Zod validation or the database:
+
+- **Honeypot** (`src/lib/spam-protection.ts`) — both forms render an extra
+  input (`companyWebsite`) that's hidden off-screen with CSS and marked
+  `aria-hidden`/`tabIndex={-1}`, so real visitors never see or focus it.
+  Bots that fill in every field on a page fill this one too; any value in
+  it means the submission is discarded. The response still looks like a
+  success (`201`) so the bot doesn't learn it was caught and try to adapt.
+- **Time-trap** — each form records the timestamp it rendered at
+  (`formRenderedAt`) and the server rejects submissions that arrive in
+  under 1.5 seconds (faster than a human can fill the fields) or more than
+  4 hours later (a stale/replayed page).
+- **Rate limiting** (`src/lib/rate-limit.ts`) — 5 submissions per hour per
+  IP address on each endpoint, returning `429` with a `Retry-After` header
+  once exceeded. In-memory, so it's per-process — see the note in "Worth
+  adding before a real launch" if this runs on more than one instance.
+
+None of this calls out to a third-party CAPTCHA service, so there's no
+extra cost, dependency, or consent-banner implication. If targeted (not
+just scripted) spam gets through anyway, Cloudflare Turnstile or hCaptcha
+are the natural next layer — see the note above.
+
+## Legal pages
+
+Privacy Policy, Terms & Conditions, and Cookie Policy live at `/privacy-policy`,
+`/terms-conditions`, and `/cookie-policy`, linked from the footer on every
+public page. Content is a `LegalPage` database row per page (title + plain
+text body), seeded from `DEFAULT_LEGAL_PAGES` in
+`src/lib/content/legal-pages-data.ts` on first read — the same
+get-or-create-with-defaults pattern as `SiteSettings` and `PricingSettings`.
+Edit them at `/admin/legal-pages`; changes are live immediately.
+
+Body content is deliberately plain text (paragraphs separated by a blank
+line) rather than markdown/HTML — `legal-page-view.tsx` renders it without
+`dangerouslySetInnerHTML`, so there's no HTML-injection surface even though
+the content comes from the database. The seeded copy is placeholder legal
+text, not legal advice — have a solicitor review it (especially the cookie
+table and data-retention details) before relying on it for a real launch.
+
+A cookie consent banner (`cookie-consent-banner.tsx`) appears on first visit
+to any public page, storing the visitor's choice in a `cookie_consent`
+cookie for a year. "Cookie preferences" in the footer reopens it at any
+time. The site doesn't currently set any non-essential cookies, so the
+banner offers "Accept all" / "Necessary only" without a granular
+category toggle — add one if analytics or marketing cookies get added
+later, and update the Cookie Policy content to match.
 
 ## A note on this sandbox's build
 

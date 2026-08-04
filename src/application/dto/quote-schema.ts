@@ -3,7 +3,7 @@ import { PROPERTY_TYPES, OFFICE_SIZES, PACKING_TYPES } from "@/domain/entities/q
 
 const ukPostcodeRegex = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
-const checklistSchema = z.record(z.string(), z.boolean());
+const checklistSchema = z.record(z.string(), z.number().int().min(0).max(99));
 
 const locationSchema = z
   .object({

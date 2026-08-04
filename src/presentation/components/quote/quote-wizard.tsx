@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
@@ -9,6 +9,7 @@ import {
   quoteStepFields,
   type QuoteFormValues,
 } from "@/application/dto/quote-schema";
+import { HONEYPOT_FIELD_NAME, FORM_TIMESTAMP_FIELD_NAME } from "@/lib/spam-protection";
 import { RouteStepper } from "@/presentation/components/quote/route-stepper";
 import { StepPersonal } from "@/presentation/components/quote/step-personal";
 import { StepGeneral } from "@/presentation/components/quote/step-general";
@@ -59,6 +60,10 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<QuoteResult | null>(null);
+  const [honeypotValue, setHoneypotValue] = useState("");
+  // Captured once, at first render, so the server can tell how long the
+  // visitor actually spent on the wizard — see lib/spam-protection.ts.
+  const [formRenderedAt] = useState(() => Date.now());
 
   const {
     register,
@@ -73,6 +78,23 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
   });
 
   const isLastStep = step === STEP_LABELS.length - 1;
+
+  // Anchor at the top of the wizard. Each step (and the final success card)
+  // can render at a very different height, and browsers keep the scroll
+  // position fixed relative to the page rather than the new content — which
+  // is what makes "Continue" / "Submit" appear to jump to the footer. We
+  // scroll this anchor into view whenever the step (or the result) changes,
+  // skipping the very first render so the page doesn't jump on load.
+  const topAnchorRef = useRef<HTMLDivElement>(null);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    topAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [step, result]);
 
   async function goNext() {
     const fieldsToValidate = quoteStepFields[step];
@@ -91,7 +113,11 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
       const res = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          [HONEYPOT_FIELD_NAME]: honeypotValue,
+          [FORM_TIMESTAMP_FIELD_NAME]: formRenderedAt,
+        }),
       });
 
       if (!res.ok) {
@@ -110,11 +136,17 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
   }
 
   if (result) {
-    return <QuoteSubmittedCard result={result} contact={contact} />;
+    return (
+      <div>
+        <div ref={topAnchorRef} className="scroll-mt-24" />
+        <QuoteSubmittedCard result={result} contact={contact} />
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-8">
+      <div ref={topAnchorRef} className="scroll-mt-24" />
       <RouteStepper steps={STEP_LABELS} currentStep={step} />
 
       <form
@@ -128,6 +160,20 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
         }
         className="flex flex-col gap-8"
       >
+        {/* Honeypot — invisible to real visitors, most bots fill every field blindly. */}
+        <div className="absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden" aria-hidden="true">
+          <label htmlFor="companyWebsite">Leave this field blank</label>
+          <input
+            id="companyWebsite"
+            name="companyWebsite"
+            type="text"
+            value={honeypotValue}
+            onChange={(e) => setHoneypotValue(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </div>
+
         {step === 0 && <StepPersonal register={register} errors={errors} />}
         {step === 1 && <StepGeneral register={register} errors={errors} control={control} />}
         {step === 2 && (
