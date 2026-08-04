@@ -46,7 +46,7 @@ export function QuoteSubmittedCard({
       <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
         <a
           href={toTelHref(contact.phone)}
-          className={cn(buttonVariants({ size: "sm" }), "h-auto w-full whitespace-normal py-2.5 text-center leading-tight")}
+          className={cn(buttonVariants({ size: "sm" }), "w-full")}
         >
           <Phone className="h-4 w-4 shrink-0" /> Call
         </a>
@@ -57,7 +57,7 @@ export function QuoteSubmittedCard({
             rel="noopener noreferrer"
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "h-auto w-full whitespace-normal border-[#25D366] py-2.5 text-center leading-tight text-[#128C7E] hover:bg-[#25D366]/10"
+              "w-full border-[#25D366] text-[#128C7E] hover:bg-[#25D366]/10"
             )}
           >
             <WhatsAppIcon className="h-4 w-4 shrink-0" /> WhatsApp
@@ -65,15 +65,17 @@ export function QuoteSubmittedCard({
         )}
         <a
           href={`mailto:${contact.email}?subject=Quote ${result.reference}`}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto w-full whitespace-normal py-2.5 text-center leading-tight")}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}
         >
           <Mail className="h-4 w-4 shrink-0" /> Email
         </a>
         <a
           href={`/api/quote/${result.reference}/pdf`}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto w-full whitespace-normal py-2.5 text-center leading-tight")}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}
         >
-          <Download className="h-4 w-4 shrink-0" /> Download PDF
+          <Download className="h-4 w-4 shrink-0" />
+          <span className="sm:hidden">PDF</span>
+          <span className="hidden sm:inline">Download PDF</span>
         </a>
       </div>
     </div>
