@@ -117,6 +117,7 @@ export function quoteNotificationEmail(brandName: string, record: QuoteRequestRe
          <tr><td style="padding:6px 0;color:#6B7280;">Customer</td><td style="padding:6px 0;">${escapeHtml(record.fullName)} — ${escapeHtml(record.email)} — ${escapeHtml(record.phone)}</td></tr>
          <tr><td style="padding:6px 0;color:#6B7280;">Route</td><td style="padding:6px 0;">${escapeHtml(record.pickup.postcode)} → ${escapeHtml(record.drop.postcode)}</td></tr>
          <tr><td style="padding:6px 0;color:#6B7280;">Property</td><td style="padding:6px 0;">${propertySummary(record)}</td></tr>
+         ${record.crewSizeLabel ? `<tr><td style="padding:6px 0;color:#6B7280;">Crew / van</td><td style="padding:6px 0;">${escapeHtml(record.crewSizeLabel)}</td></tr>` : ""}
        </table>
        <p>No price has been calculated — review the full details and follow up with the customer in the <a href="/admin/leads">admin panel</a>.</p>`
     ),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
+import { crewOptionRepository } from "@/infrastructure/repositories/crew-option-repository";
 import { Section, Container, Eyebrow } from "@/presentation/components/ui/layout-primitives";
 import { QuoteWizard } from "@/presentation/components/quote/quote-wizard";
 
@@ -10,7 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function QuotePage() {
-  const settings = await getSiteSettings();
+  const [settings, crewOptions] = await Promise.all([
+    getSiteSettings(),
+    crewOptionRepository.listEnabled(),
+  ]);
 
   return (
     <Section className="pb-24 pt-12">
@@ -28,6 +32,11 @@ export default async function QuotePage() {
 
         <QuoteWizard
           contact={{ phone: settings.phone, email: settings.email, whatsappNumber: settings.whatsappNumber }}
+          crewOptions={crewOptions.map((o) => ({
+            value: o.value,
+            label: o.label,
+            description: o.description,
+          }))}
         />
       </Container>
     </Section>

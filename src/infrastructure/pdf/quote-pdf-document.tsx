@@ -140,6 +140,7 @@ export function QuotePdfDocument({
         <Text style={styles.sectionTitle}>Move details</Text>
         {record.moveDate && <Row label="Moving date" value={formatDate(record.moveDate)} />}
         <Row label="Property" value={propertySummary(record)} />
+        {record.crewSizeLabel && <Row label="Crew / van" value={record.crewSizeLabel} />}
         {record.propertyType === "HOUSE" && record.house && (
           <>
             <Row label="Garage to clear" value={record.house.hasGarage ? "Yes" : "No"} />

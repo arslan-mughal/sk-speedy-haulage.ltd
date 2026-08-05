@@ -104,6 +104,11 @@ export interface QuoteRequestInput {
   moveDate?: string; // ISO date, optional
   propertyType: PropertyType;
 
+  /** The crew/van option's stable `value` slug, e.g. "1-man-van". */
+  crewSize: string;
+  /** Snapshot of the option's label at submission time — see CrewOption. */
+  crewSizeLabel: string;
+
   // Exactly one of these is populated, matching propertyType.
   house?: HouseDetails;
   flat?: FlatDetails;

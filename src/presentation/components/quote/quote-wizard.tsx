@@ -12,7 +12,7 @@ import {
 import { HONEYPOT_FIELD_NAME, FORM_TIMESTAMP_FIELD_NAME } from "@/lib/spam-protection";
 import { RouteStepper } from "@/presentation/components/quote/route-stepper";
 import { StepPersonal } from "@/presentation/components/quote/step-personal";
-import { StepGeneral } from "@/presentation/components/quote/step-general";
+import { StepGeneral, type CrewOptionChoice } from "@/presentation/components/quote/step-general";
 import { LocationStepFields } from "@/presentation/components/quote/location-step-fields";
 import { StepInventory } from "@/presentation/components/quote/step-inventory";
 import {
@@ -55,7 +55,14 @@ interface ContactInfo {
   whatsappNumber?: string;
 }
 
-export function QuoteWizard({ contact }: { contact: ContactInfo }) {
+export function QuoteWizard({
+  contact,
+  crewOptions,
+}: {
+  contact: ContactInfo;
+  /** Enabled crew/van options, admin-managed — see /admin/crew-options. */
+  crewOptions: CrewOptionChoice[];
+}) {
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -175,7 +182,14 @@ export function QuoteWizard({ contact }: { contact: ContactInfo }) {
         </div>
 
         {step === 0 && <StepPersonal register={register} errors={errors} />}
-        {step === 1 && <StepGeneral register={register} errors={errors} control={control} />}
+        {step === 1 && (
+          <StepGeneral
+            register={register}
+            errors={errors}
+            control={control}
+            crewOptions={crewOptions}
+          />
+        )}
         {step === 2 && (
           <LocationStepFields prefix="pickup" register={register} errors={errors} control={control} />
         )}

@@ -3,6 +3,7 @@ import { quoteFormSchema } from "@/application/dto/quote-schema";
 import { submitQuoteRequest } from "@/application/use-cases/submit-quote-request";
 import { notifyQuoteRequest } from "@/application/use-cases/notify-quote-request";
 import { PrismaQuoteRepository } from "@/infrastructure/repositories/prisma-quote-repository";
+import { crewOptionRepository } from "@/infrastructure/repositories/crew-option-repository";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
 import { NodemailerMailer } from "@/infrastructure/email/nodemailer-mailer";
 import { checkSpamGuard, HONEYPOT_FIELD_NAME, FORM_TIMESTAMP_FIELD_NAME } from "@/lib/spam-protection";
@@ -61,9 +62,24 @@ export async function POST(request: Request) {
     );
   }
 
+  // Resolve the crew/van option's current label server-side rather than
+  // trusting a client-submitted one — also catches an option that was
+  // deleted or disabled between page load and submission.
+  const crewOption = await crewOptionRepository.findByValue(parsed.data.crewSize);
+  if (!crewOption || !crewOption.enabled) {
+    return NextResponse.json(
+      { error: "Invalid quote request", issues: [{ path: ["crewSize"], message: "Select a valid crew / van size" }] },
+      { status: 422 }
+    );
+  }
+
   try {
     const settings = await getSiteSettings();
-    const record = await submitQuoteRequest(repository, parsed.data, settings.quoteReferencePrefix);
+    const record = await submitQuoteRequest(
+      repository,
+      { ...parsed.data, crewSizeLabel: crewOption.label },
+      settings.quoteReferencePrefix
+    );
 
     await notifyQuoteRequest(mailer, settings.name, settings.email, record);
 

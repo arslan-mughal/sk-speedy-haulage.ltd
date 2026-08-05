@@ -75,6 +75,10 @@ export const quoteFormSchema = z
     // matching propertyType (enforced below in superRefine).
     moveDate: z.string().optional(),
     propertyType: z.enum(PROPERTY_TYPES, { error: "Select a property type" }),
+    // Only the stable slug is submitted by the client — the human-readable
+    // label is resolved and snapshotted server-side (see /api/quote) so a
+    // tampered request body can't inject an arbitrary label into a lead.
+    crewSize: z.string().min(1, "Select a crew / van size"),
     house: houseSchema.optional(),
     flat: flatSchema.optional(),
     office: officeSchema.optional(),
@@ -153,7 +157,7 @@ export type QuoteFormValues = z.infer<typeof quoteFormSchema>;
 // customer progresses through the wizard rather than the whole form at once.
 export const quoteStepFields = [
   ["fullName", "email", "phone"],
-  ["moveDate", "propertyType", "house", "flat", "office"],
+  ["moveDate", "propertyType", "crewSize", "house", "flat", "office"],
   ["pickup"],
   ["drop", "approxDistanceMiles"],
   [

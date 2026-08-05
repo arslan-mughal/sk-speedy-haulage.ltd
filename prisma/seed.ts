@@ -32,6 +32,23 @@ async function main() {
   });
 
   console.log(`Admin user ready: ${admin.email}`);
+
+  const defaultCrewOptions: { value: string; label: string; description: string; sortOrder: number }[] = [
+    { value: "self-loading", label: "Self Loading", description: "Van only — you load and unload", sortOrder: 0 },
+    { value: "1-man-van", label: "1 Man + Van", description: "One driver/loader with the van", sortOrder: 1 },
+    { value: "2-man-van", label: "2 Man + Van", description: "Two-person crew with the van", sortOrder: 2 },
+    { value: "3-man-van", label: "3 Man + Van", description: "Three-person crew with the van", sortOrder: 3 },
+  ];
+
+  for (const option of defaultCrewOptions) {
+    await prisma.crewOption.upsert({
+      where: { value: option.value },
+      update: {},
+      create: { ...option, enabled: true },
+    });
+  }
+
+  console.log(`Seeded ${defaultCrewOptions.length} default crew options`);
 }
 
 main()

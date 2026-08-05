@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Settings,
   FileText,
+  Truck,
   Menu,
   X,
   PanelLeftClose,
@@ -22,6 +23,7 @@ const links = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: ListChecks },
   { href: "/admin/messages", label: "Messages", icon: MessageSquare },
+  { href: "/admin/crew-options", label: "Crew & van options", icon: Truck },
   { href: "/admin/settings", label: "Site settings", icon: Settings },
   { href: "/admin/legal-pages", label: "Legal pages", icon: FileText },
 ];

@@ -30,6 +30,8 @@ function toRecord(row: PrismaQuoteRequest): QuoteRequestRecord {
 
     moveDate: row.moveDate ? row.moveDate.toISOString() : undefined,
     propertyType: row.propertyType,
+    crewSize: row.crewSize ?? "",
+    crewSizeLabel: row.crewSizeLabel ?? "",
 
     house:
       row.propertyType === "HOUSE"
@@ -102,6 +104,8 @@ export class PrismaQuoteRepository implements QuoteRepository {
 
         moveDate: input.moveDate ? new Date(input.moveDate) : undefined,
         propertyType: input.propertyType,
+        crewSize: input.crewSize,
+        crewSizeLabel: input.crewSizeLabel,
 
         houseBedrooms: input.house?.bedrooms,
         houseFloors: input.house?.floors,

@@ -159,6 +159,10 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                       </p>
                     </div>
                     <div>
+                      <p className="font-medium text-ink">Crew / van</p>
+                      <p className="text-slate">{lead.crewSizeLabel || "—"}</p>
+                    </div>
+                    <div>
                       <p className="font-medium text-ink">Route</p>
                       <p className="text-slate">
                         {lead.approxDistanceMiles ? `${lead.approxDistanceMiles} miles` : "—"}

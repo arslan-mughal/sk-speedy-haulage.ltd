@@ -36,13 +36,21 @@ const officeSizeOptions = [
   { value: "LARGE", label: "Large", description: "30+ desks" },
 ];
 
+export interface CrewOptionChoice {
+  value: string;
+  label: string;
+  description?: string;
+}
+
 interface StepGeneralProps {
   register: UseFormRegister<QuoteFormValues>;
   errors: FieldErrors<QuoteFormValues>;
   control: Control<QuoteFormValues>;
+  /** Admin-managed list from /admin/crew-options — enabled options only, in display order. */
+  crewOptions: CrewOptionChoice[];
 }
 
-export function StepGeneral({ register, errors, control }: StepGeneralProps) {
+export function StepGeneral({ register, errors, control, crewOptions }: StepGeneralProps) {
   // The fields shown below change entirely based on property type — this is
   // the first conditional branch point in the quote wizard.
   const propertyType = useWatch({ control, name: "propertyType" });
@@ -59,6 +67,17 @@ export function StepGeneral({ register, errors, control }: StepGeneralProps) {
         columns={3}
         error={errors.propertyType?.message}
       />
+
+      {crewOptions.length > 0 && (
+        <RadioCardGroup
+          legend="Crew / van size"
+          name="crewSize"
+          options={crewOptions}
+          register={register}
+          columns={2}
+          error={errors.crewSize?.message}
+        />
+      )}
 
       {propertyType === "HOUSE" && (
         <ConditionalPanel className="flex flex-col gap-4">
