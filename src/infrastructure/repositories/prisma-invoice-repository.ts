@@ -131,7 +131,7 @@ async function generateInvoiceNumber(tx: TxClient, preferredNumber?: string): Pr
   });
   let next = 1001;
   const match = last?.invoiceNumber.match(/(\d+)$/);
-  if (match) next = parseInt(match[1], 10) + 1;
+  if (match && match[1]) next = parseInt(match[1], 10) + 1;
   return `INV-${next}`;
 }
 

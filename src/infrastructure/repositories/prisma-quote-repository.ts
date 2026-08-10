@@ -112,9 +112,9 @@ export class PrismaQuoteRepository implements QuoteRepository {
     const row = await prisma.quoteRequest.create({
       data: {
         reference,
-        fullName: input.fullName,
-        email: input.email,
-        phone: input.phone,
+        fullName: input.fullName ?? '',
+        email: input.email ?? '',
+        phone: input.phone ?? '',
 
         moveDate: input.moveDate ? new Date(input.moveDate) : undefined,
         propertyType: input.propertyType,
@@ -135,15 +135,15 @@ export class PrismaQuoteRepository implements QuoteRepository {
         hasItEquipment: input.office?.hasItEquipment ?? false,
         hasMeetingRoom: input.office?.hasMeetingRoom ?? false,
 
-        pickupAddress: input.pickup.address,
-        pickupPostcode: input.pickup.postcode,
+        pickupAddress: input.pickup.address  ?? '',
+        pickupPostcode: input.pickup.postcode  ?? '',
         pickupFloor: input.pickup.floor,
         pickupHasLift: input.pickup.hasLift,
         pickupParkingAvailable: input.pickup.parkingAvailable,
         pickupParkingDistanceMeters: input.pickup.parkingDistanceMeters,
 
-        dropAddress: input.drop.address,
-        dropPostcode: input.drop.postcode,
+        dropAddress: input.drop.address ?? '',
+        dropPostcode: input.drop.postcode ?? '',
         dropFloor: input.drop.floor,
         dropHasLift: input.drop.hasLift,
         dropParkingAvailable: input.drop.parkingAvailable,
