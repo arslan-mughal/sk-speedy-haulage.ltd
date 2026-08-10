@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export const ADMIN_SESSION_COOKIE = "waypoint_admin_session";
+export const ADMIN_SESSION_COOKIE = "sksr_admin_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 8; // 8 hours
 
 function getSecretKey(): Uint8Array {

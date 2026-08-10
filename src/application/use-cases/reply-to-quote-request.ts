@@ -26,6 +26,12 @@ export async function replyToQuoteRequest(
   if (!record) throw new QuoteNotFoundError();
 
   const email = quoteReplyEmail(brandName, record, message);
+  // Email is admin-configurable as optional (see /admin/quote-fields) — an
+  // admin can still leave a note against the lead, but there's no address
+  // to send a reply to.
+  if (!record.email) {
+    throw new Error("This lead has no email address on file — there's nowhere to send a reply.");
+  }
   await mailer.send({ to: record.email, subject: email.subject, html: email.html });
 
   if (record.status === "NEW") {

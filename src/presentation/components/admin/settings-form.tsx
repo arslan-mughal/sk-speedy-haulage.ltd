@@ -11,7 +11,7 @@ import {
 import type { SiteSettings } from "@/domain/entities/site-settings";
 import { TextField, TextAreaField } from "@/presentation/components/ui/form-fields";
 import { Button } from "@/presentation/components/ui/button";
-import { cn } from "@/lib/utils";
+import { TabList, TabButton } from "@/presentation/components/ui/tabs";
 
 const TABS = [
   { id: "business", label: "Business identity" },
@@ -80,30 +80,19 @@ export function SettingsForm({ initialSettings }: { initialSettings: SiteSetting
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      <div
-        role="tablist"
-        aria-label="Site settings sections"
-        className="flex flex-wrap gap-1 rounded-xl border border-ink/10 bg-white p-1"
-      >
+      <TabList label="Site settings sections">
         {TABS.map((tab) => (
-          <button
+          <TabButton
             key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
+            active={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "relative flex-1 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-sm font-semibold transition-colors sm:flex-none",
-              activeTab === tab.id ? "bg-ink text-cargo" : "text-ink/60 hover:bg-ink/5 hover:text-ink"
-            )}
+            stretchOnMobile
+            hasIndicator={tabHasError[tab.id]}
           >
             {tab.label}
-            {tabHasError[tab.id] && (
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-danger" />
-            )}
-          </button>
+          </TabButton>
         ))}
-      </div>
+      </TabList>
 
       {activeTab === "business" && (
         <section className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-white p-4 sm:p-6">

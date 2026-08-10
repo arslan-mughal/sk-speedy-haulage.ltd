@@ -1,8 +1,11 @@
 import type { ContactMessageRecord } from "@/domain/entities/contact-message";
 import type { QuoteRequestRecord } from "@/domain/entities/quote-request";
+import type { InvoiceRecord } from "@/domain/entities/invoice";
+import type { ReviewRequestRecord } from "@/domain/entities/review";
 
 /** Escapes free-text user input before it's interpolated into an HTML email. */
-function escapeHtml(value: string): string {
+function escapeHtml(value: string | undefined | null): string {
+  if (!value) return "";
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -134,6 +137,52 @@ export function quoteReplyEmail(brandName: string, record: QuoteRequestRecord, r
        <p>${escapeMultiline(replyMessage)}</p>
        <p style="margin-top:24px;color:#6B7280;font-size:13px;">Regarding your quote request <strong>${record.reference}</strong> (${escapeHtml(record.pickup.postcode)} → ${escapeHtml(record.drop.postcode)}).</p>
        <p>Thanks,<br/>The ${escapeHtml(brandName)} team</p>`
+    ),
+  };
+}
+
+// --- Invoices ----------------------------------------------------------
+
+function formatPence(pence: number): string {
+  return `£${(pence / 100).toFixed(2)}`;
+}
+
+/** Sent from the admin panel when an invoice is emailed to the customer (PDF attached separately). */
+export function invoiceEmail(brandName: string, invoice: InvoiceRecord) {
+  const balance = invoice.totalPence - invoice.amountPaidPence;
+  return {
+    subject: `Invoice ${invoice.invoiceNumber} from ${brandName}`,
+    html: emailShell(
+      brandName,
+      `<p>Hi ${escapeHtml(invoice.customerName)},</p>
+       <p>Please find your invoice attached as a PDF.</p>
+       <table style="width:100%;border-collapse:collapse;">
+         <tr><td style="padding:6px 0;color:#6B7280;">Invoice</td><td style="padding:6px 0;font-weight:700;">${invoice.invoiceNumber}</td></tr>
+         <tr><td style="padding:6px 0;color:#6B7280;">Amount due</td><td style="padding:6px 0;font-weight:700;">${formatPence(balance)}</td></tr>
+         ${invoice.dueDate ? `<tr><td style="padding:6px 0;color:#6B7280;">Due date</td><td style="padding:6px 0;">${new Date(invoice.dueDate).toLocaleDateString("en-GB")}</td></tr>` : ""}
+       </table>
+       ${invoice.paymentTerms ? `<p style="color:#6B7280;font-size:13px;">${escapeHtml(invoice.paymentTerms)}</p>` : ""}
+       <p>Thanks,<br/>The ${escapeHtml(brandName)} team</p>`
+    ),
+  };
+}
+
+// --- Reviews -------------------------------------------------------------
+
+/** Sent automatically the moment a job sheet is marked COMPLETED. */
+export function reviewRequestEmail(brandName: string, request: ReviewRequestRecord, reviewUrl: string) {
+  const firstName = request.customerName.split(" ")[0];
+  return {
+    subject: `How did we do? — ${brandName}`,
+    html: emailShell(
+      brandName,
+      `<p>Hi ${escapeHtml(firstName)},</p>
+       <p>Thanks for moving with us! We'd really appreciate two minutes of your time to tell us how it went — it helps us recognise the crew and improve where we can.</p>
+       <p style="text-align:center;margin:28px 0;">
+         <a href="${reviewUrl}" style="display:inline-block;background:#F2A900;color:#14213D;font-weight:700;padding:12px 28px;border-radius:8px;text-decoration:none;">Leave a review</a>
+       </p>
+       <p style="color:#6B7280;font-size:13px;">Or paste this link into your browser: ${reviewUrl}</p>
+       <p>Thanks again,<br/>The ${escapeHtml(brandName)} team</p>`
     ),
   };
 }

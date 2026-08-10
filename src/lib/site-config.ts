@@ -8,7 +8,7 @@ import type { SiteSettings } from "@/domain/entities/site-settings";
  * src/infrastructure/repositories/settings-repository.ts.
  */
 export const siteConfig = {
-  url: "https://www.waypointremovals.co.uk",
+  url: "https://www.skspeedyremovels.co.uk",
   nav: [
     { label: "Home", href: "/" },
     { label: "Services", href: "/services" },
@@ -20,26 +20,29 @@ export const siteConfig = {
 /**
  * Seeded into the database on first read (see getSiteSettings in
  * settings-repository.ts) and editable from /admin/settings from then on.
- * This is only the fallback used to create that first row.
+ * This is only the fallback used to create that first row — if your live
+ * settings already show different values, they came from /admin/settings
+ * and take precedence over everything here.
  */
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  name: "Waypoint",
-  fullName: "Waypoint Removals & Haulage",
+  name: "SK Speedy",
+  fullName: "SK Speedy Removels",
   tagline: "Every move, mapped and handled with care.",
   description:
     "UK-wide removals and haulage for homes and offices. Send us your move details and we'll get back to you with a quote.",
-  phone: "0800 123 4567",
-  email: "hello@waypointremovals.co.uk",
+  phone: "44 7440 440127",
+  email: "info@skspeedyremovels.co.uk",
   whatsappNumber: undefined,
-  addressLine1: "Unit 4, Riverside Trade Park",
-  addressLocality: "Birmingham",
-  addressPostcode: "B6 5RQ",
+  addressLine1: " ",
+  addressLocality: " ",
+  addressPostcode: " ",
   hours: [
     { days: "Monday – Friday", time: "07:00 – 19:00" },
     { days: "Saturday", time: "08:00 – 16:00" },
     { days: "Sunday", time: "Closed — quotes still answered by email" },
   ],
-  facebookUrl: "https://facebook.com/waypointremovals",
-  instagramUrl: "https://instagram.com/waypointremovals",
-  quoteReferencePrefix: "WPT",
+  facebookUrl: "https://facebook.com/skspeedyremovels",
+  instagramUrl: "https://instagram.com/skspeedyremovels",
+  quoteReferencePrefix: "SKSR",
 };

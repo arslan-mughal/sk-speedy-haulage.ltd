@@ -6,6 +6,7 @@ import { serviceIcons } from "@/presentation/components/marketing/service-icons"
 import { Section, Container, Eyebrow } from "@/presentation/components/ui/layout-primitives";
 import { buttonVariants } from "@/presentation/components/ui/button";
 import { CtaBand } from "@/presentation/components/marketing/cta-band";
+import { TestimonialsSection } from "@/presentation/components/marketing/testimonials-section";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -75,6 +76,8 @@ export default function ServicesPage() {
           </div>
         </Container>
       </Section>
+
+      <TestimonialsSection />
 
       <CtaBand />
     </>

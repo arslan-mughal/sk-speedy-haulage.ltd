@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PrismaQuoteRepository } from "@/infrastructure/repositories/prisma-quote-repository";
 import { listQuoteRequests } from "@/application/use-cases/list-quote-requests";
 import { PrismaContactMessageRepository } from "@/infrastructure/repositories/contact-message-repository";
+import { customFieldRepository } from "@/infrastructure/repositories/custom-field-repository";
 import { LeadsTable } from "@/presentation/components/admin/leads-table";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,11 @@ const repository = new PrismaQuoteRepository();
 const contactRepository = new PrismaContactMessageRepository();
 
 export default async function AdminDashboardPage() {
-  const [{ records }, counts, unreadMessages] = await Promise.all([
+  const [{ records }, counts, unreadMessages, customFieldsCatalog] = await Promise.all([
     listQuoteRequests(repository, { page: 1, pageSize: 5 }),
     repository.countByStatus(),
     contactRepository.countUnread(),
+    customFieldRepository.listAll(),
   ]);
 
   const totalLeads = Object.values(counts).reduce((sum, n) => sum + n, 0);
@@ -49,7 +51,7 @@ export default async function AdminDashboardPage() {
 
       <div>
         <h2 className="mb-4 font-display text-lg font-bold text-ink">Recent leads</h2>
-        <LeadsTable records={records} />
+        <LeadsTable records={records} customFieldsCatalog={customFieldsCatalog} />
       </div>
     </div>
   );

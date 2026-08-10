@@ -61,18 +61,26 @@ model SiteSettings {
 }
 
 // ---------------------------------------------------------------------------
-// Crew / van size options — admin-managed list shown as a choice in the
-// quote wizard (e.g. "1 Man + Van", "2 Man + Van", "Self Loading / Van Only").
-// Ordering is drag-and-drop controlled from /admin/crew-options via sortOrder.
+// Quote form option lists — admin-managed choices shown in the quote wizard,
+// grouped by which field they belong to (crew-size, office-size,
+// packing-type, bedrooms, property-type). One generic table + one admin UI
+// (with per-group tabs) instead of a bespoke model per dropdown.
+//
+// property-type is special: its `value` is locked to HOUSE/FLAT/OFFICE
+// because propertyType drives which entire sub-form renders (see
+// QuoteRequest below) — admins can rename/hide those three, not add a
+// fourth, without a much larger rework of the conditional form logic.
 // ---------------------------------------------------------------------------
 
-model CrewOption {
+model QuoteOption {
   id String @id @default(cuid())
 
-  // Stable slug stored on the quote request — never shown to the customer.
-  // Kept stable even if the label is later edited, so historical quotes
-  // still resolve sensibly.
-  value       String  @unique
+  group String // e.g. "crew-size", "office-size", "packing-type", "bedrooms", "property-type", or one of the 12 "inventory-*" room groups — see QUOTE_OPTION_GROUPS
+
+  // Stable slug within the group, stored on the quote request. Kept stable
+  // even if the label is later edited, so historical quotes still resolve
+  // sensibly.
+  value       String
   label       String
   description String?
 
@@ -82,9 +90,82 @@ model CrewOption {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([enabled])
-  @@index([sortOrder])
-  @@map("crew_options")
+  @@unique([group, value])
+  @@index([group, enabled])
+  @@index([group, sortOrder])
+  @@map("quote_options")
+}
+
+// ---------------------------------------------------------------------------
+// Quote form field configuration — admin-editable overrides (label,
+// visibility, required/optional, display order) for every field across all
+// 5 quote wizard steps. The set of possible fields (and their input types)
+// is a fixed catalog in code — see src/domain/entities/field-config.ts —
+// this table only stores the admin's overrides on top of that catalog.
+// ---------------------------------------------------------------------------
+
+model FieldConfig {
+  id String @id @default(cuid())
+
+  step String // "personal" | "move-details" | "collection" | "delivery" | "inventory"
+
+  // Stable key matching a field in the code catalog, e.g. "fullName",
+  // "house.hasGarage", "pickup.hasLift". Never shown to the customer.
+  fieldKey String @unique
+
+  label    String
+  required Boolean @default(true)
+  enabled  Boolean @default(true)
+
+  sortOrder Int @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@index([step])
+  @@index([step, sortOrder])
+  @@map("field_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Custom fields — admin-created fields on top of the fixed FieldConfig
+// catalog above. Unlike FieldConfig, a CustomField has no matching typed
+// column on QuoteRequest: its type, options, and requiredness are entirely
+// admin-defined, and submitted answers are stored in
+// QuoteRequest.customFieldValues, keyed by `key`. See
+// src/domain/entities/custom-field.ts and /admin/quote-fields.
+// ---------------------------------------------------------------------------
+
+model CustomField {
+  id String @id @default(cuid())
+
+  step String // "personal" | "move-details" | "collection" | "delivery" | "inventory"
+
+  // Stable slug generated from the label at creation time, used as the key
+  // in QuoteRequest.customFieldValues. Kept stable even if the label is
+  // later edited, so historical answers still resolve sensibly. Unique
+  // across every step (not just within one), since it's the flat key of a
+  // single JSON blob per quote request.
+  key   String @unique
+  label String
+
+  // "text" | "textarea" | "number" | "toggle" | "select"
+  type String
+
+  // Choices for a "select" field — array of plain strings. Unused (and
+  // null) for every other type.
+  options Json?
+
+  required Boolean @default(false)
+  enabled  Boolean @default(true)
+
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([step])
+  @@index([step, sortOrder])
+  @@map("custom_fields")
 }
 
 // ---------------------------------------------------------------------------
@@ -108,22 +189,6 @@ enum PropertyType {
   OFFICE
 
   @@map("property_type")
-}
-
-enum OfficeSize {
-  SMALL
-  MEDIUM
-  LARGE
-
-  @@map("office_size")
-}
-
-enum PackingType {
-  FULL
-  PARTIAL
-  MATERIALS_ONLY
-
-  @@map("packing_type")
 }
 
 model QuoteRequest {
@@ -161,10 +226,14 @@ model QuoteRequest {
   hasBalcony   Boolean @default(false)
 
   // --- office-specific ----------------------------------------------------
-  officeSize     OfficeSize?
-  deskCount      Int?
-  hasItEquipment Boolean @default(false)
-  hasMeetingRoom Boolean @default(false)
+  // Free-text value + label snapshot, same pattern as crewSize — the set of
+  // valid sizes is admin-managed (QuoteOption, group "office-size"), not a
+  // fixed DB enum.
+  officeSize      String?
+  officeSizeLabel String?
+  deskCount       Int?
+  hasItEquipment  Boolean @default(false)
+  hasMeetingRoom  Boolean @default(false)
 
   // --- pickup (collection) location ----------------------------------------
   pickupAddress               String
@@ -188,15 +257,27 @@ model QuoteRequest {
   // --- inventory ----------------------------------------------------------
   // Freeform checklist selections, keyed by property type / room / item id.
   // Kept as JSON rather than individual columns since the item taxonomy is
-  // owned by the presentation layer and can change without a migration.
+  // admin-managed (see INVENTORY_OPTION_GROUPS in
+  // src/domain/entities/quote-option.ts and /admin/inventory-items) and can
+  // change without a migration.
   inventoryItems Json?
   boxesEstimate  String?
+
+  // --- custom fields --------------------------------------------------------
+  // Answers to admin-created fields (see CustomField above), keyed by
+  // CustomField.key. Kept as JSON for the same reason as inventoryItems —
+  // the field catalog is admin-owned and can change without a migration.
+  customFieldValues Json?
 
   needsDisassembly Boolean @default(false)
   itemsForAssembly String? // only meaningful when needsDisassembly is true
 
-  packingService Boolean      @default(false)
-  packingType    PackingType? // only meaningful when packingService is true
+  packingService Boolean @default(false)
+  // Free-text value + label snapshot, same pattern as crewSize/officeSize —
+  // see QuoteOption, group "packing-type". Only meaningful when
+  // packingService is true.
+  packingType      String?
+  packingTypeLabel String?
 
   hasFragileItems Boolean @default(false)
   fragileDetails  String? // only meaningful when hasFragileItems is true
@@ -209,9 +290,514 @@ model QuoteRequest {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  jobSheet JobSheet?
+
   @@index([status])
   @@index([createdAt])
   @@map("quote_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Job Sheet Management — operational record for an actual move, from
+// scheduling through to completion. A job sheet can be created straight
+// from a BOOKED QuoteRequest (fields are copied across as a snapshot, same
+// pattern as crewSize elsewhere in this schema) or created from scratch for
+// moves booked outside the online quote flow.
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@map("job_status")
+}
+
+// Stage of the move a checklist item or time log belongs to.
+enum JobStage {
+  PRE_MOVE
+  LOADING
+  TRANSIT
+  UNLOADING
+  COMPLETION
+
+  @@map("job_stage")
+}
+
+// A crew member's role on one specific job (distinct from Crew.title, which
+// is their general job title).
+enum JobCrewRole {
+  LEAD
+  DRIVER
+  PORTER
+
+  @@map("job_crew_role")
+}
+
+enum JobPhotoCategory {
+  BEFORE
+  AFTER
+  DAMAGE
+  OTHER
+
+  @@map("job_photo_category")
+}
+
+enum JobSignatureType {
+  CUSTOMER
+  CREW
+
+  @@map("job_signature_type")
+}
+
+model Crew {
+  id    String  @id @default(cuid())
+  name  String
+  phone String
+  email String?
+  // Free-text general job title, e.g. "Removals Porter", "Van Driver".
+  title String
+  active Boolean @default(true)
+  notes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jobAssignments JobCrewAssignment[]
+  timeLogs       JobTimeLog[]
+
+  @@index([active])
+  @@map("crew_members")
+}
+
+model Vehicle {
+  id           String  @id @default(cuid())
+  name         String // e.g. "Luton Van 1"
+  registration String  @unique
+  type         String // e.g. "Luton van", "7.5t box truck"
+  capacity     String?
+  active       Boolean @default(true)
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jobAssignments JobVehicleAssignment[]
+
+  @@index([active])
+  @@map("vehicles")
+}
+
+model JobSheet {
+  id        String @id @default(cuid())
+  jobNumber String @unique // e.g. "JOB-482913"
+
+  // Optional link back to the quote this job was created from. Nullable so
+  // office staff can also create a job sheet from scratch for a move booked
+  // outside the online quote flow.
+  quoteRequestId String?      @unique
+  quoteRequest   QuoteRequest? @relation(fields: [quoteRequestId], references: [id])
+
+  // --- customer (snapshot, same pattern as QuoteRequest) -----------------
+  customerName  String
+  customerEmail String
+  customerPhone String
+
+  propertyType   PropertyType
+  moveDate       DateTime?
+  scheduledStart DateTime?
+  scheduledEnd   DateTime?
+
+  // --- pickup (collection) location ---------------------------------------
+  pickupAddress              String
+  pickupPostcode             String
+  pickupFloor                Int     @default(0)
+  pickupHasLift              Boolean @default(false)
+  pickupParkingAvailable     Boolean @default(true)
+  pickupParkingDistanceMeters Int?
+
+  // --- drop-off (delivery) location ---------------------------------------
+  dropAddress              String
+  dropPostcode             String
+  dropFloor                Int     @default(0)
+  dropHasLift              Boolean @default(false)
+  dropParkingAvailable     Boolean @default(true)
+  dropParkingDistanceMeters Int?
+
+  approxDistanceMiles Int?
+
+  inventoryItems Json?
+  boxesEstimate  String?
+
+  // Answers to admin-created custom fields, copied across from the quote at
+  // conversion time (see QuoteRequest.customFieldValues). Nothing new is
+  // captured here — this is a read-only snapshot for the job sheet PDF.
+  customFieldValues Json?
+
+  needsDisassembly Boolean @default(false)
+  itemsForAssembly String?
+
+  packingService   Boolean @default(false)
+  packingType      String?
+  packingTypeLabel String?
+
+  hasFragileItems Boolean @default(false)
+  fragileDetails  String?
+
+  // Ordered array of { id, stage, label, checked, checkedAt } — see
+  // src/domain/entities/job-sheet.ts for the default templates and shape.
+  // Kept as JSON (not a table) since it's an admin-ticked template, same
+  // reasoning as QuoteRequest.inventoryItems.
+  checklist Json?
+
+  internalNotes String? @db.Text // office-only notes
+  crewNotes     String? @db.Text // notes added by crew during the job
+
+  status      JobStatus @default(DRAFT)
+  completedAt DateTime?
+
+  crewAssignments    JobCrewAssignment[]
+  vehicleAssignments JobVehicleAssignment[]
+  timeLogs           JobTimeLog[]
+  photos             JobPhoto[]
+  signatures         JobSignature[]
+  charges            JobCharge[]
+  invoice            Invoice?
+  reviewRequest      ReviewRequest?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([scheduledStart])
+  @@map("job_sheets")
+}
+
+// ---------------------------------------------------------------------------
+// Reviews — when a job is marked COMPLETED, a ReviewRequest is created
+// automatically and sent to the customer by email (and WhatsApp, if
+// configured — see WhatsAppSender) with a link containing `token`. That
+// link is the only way to reach the public review form: no customer login
+// exists, so the token itself is the credential (256 bits of randomness,
+// see generateReviewToken()) — treat it like a password, never log it or
+// echo it back in an error message.
+//
+// A submitted Review always starts PENDING and is never shown publicly
+// until an admin approves it from /admin/reviews — this is a business's
+// public reputation, not a free-for-all comment box.
+// ---------------------------------------------------------------------------
+
+enum ReviewRequestStatus {
+  PENDING // created, not yet sent (shouldn't normally be visible — sending happens in the same transaction as creation)
+  SENT
+  FAILED // every send channel failed — see emailSentAt/whatsappError
+  SUBMITTED
+
+  @@map("review_request_status")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("review_status")
+}
+
+model ReviewRequest {
+  id    String @id @default(cuid())
+  token String @unique // opaque, unguessable — see generateReviewToken()
+
+  jobSheetId String   @unique
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id])
+
+  // Snapshot — same reasoning as everywhere else in this schema: stable
+  // even if the job or customer record changes after the request is sent.
+  customerName  String
+  customerEmail String
+  customerPhone String
+
+  status ReviewRequestStatus @default(PENDING)
+
+  emailSentAt    DateTime?
+  whatsappSentAt DateTime?
+  // Set when a WhatsApp send is attempted but fails (e.g. not configured,
+  // provider error) — surfaced to the admin, never to the customer.
+  whatsappError String?
+
+  // Review links don't expire by default (nothing in this business's flow
+  // requires it) — nullable so a future "expire after N days" job has
+  // somewhere to write to without a schema change.
+  expiresAt DateTime?
+
+  review Review?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("review_requests")
+}
+
+model Review {
+  id String @id @default(cuid())
+
+  reviewRequestId String        @unique
+  reviewRequest   ReviewRequest @relation(fields: [reviewRequestId], references: [id])
+
+  jobSheetId String @unique
+
+  // What the customer typed in for public display, e.g. "Sarah M." — never
+  // their full name/email, which stay internal on ReviewRequest.
+  displayName String
+
+  // 1-5 star ratings. Overall and crew are the two headline categories the
+  // business asked for; the rest are optional so the form stays quick to
+  // fill in while still capturing the detail that makes a review credible.
+  overallRating      Int
+  crewRating         Int
+  punctualityRating  Int?
+  careRating         Int? // care taken with belongings
+  valueRating        Int? // value for money
+
+  comment String? @db.Text
+
+  wouldRecommend   Boolean
+  // Customer's explicit opt-in for public display — a review can be a
+  // genuine, useful record for the business (and used for internal
+  // service-quality tracking) without the customer having agreed to have
+  // their words and name published on the website.
+  consentToDisplay Boolean @default(true)
+
+  status      ReviewStatus @default(PENDING)
+  moderatedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Invoicing — billing documents raised against a completed job (or
+// standalone, for charges that don't map to a specific job — storage,
+// cancellation fees, etc). Line items and payments are relational (not
+// JSON) since they're financial records: totals need to be queryable and
+// individually correctable without rewriting a whole blob.
+//
+// Totals (subtotalPence/vatAmountPence/totalPence/amountPaidPence) are
+// stored, not computed on read — PrismaInvoiceRepository recomputes them
+// server-side after every line item or payment mutation, the same way a
+// paper ledger is re-totalled after each entry. Never trust a client-sent
+// total.
+// ---------------------------------------------------------------------------
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+
+  @@map("invoice_status")
+}
+
+enum InvoicePaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+
+  @@map("invoice_payment_method")
+}
+
+model Invoice {
+  id            String @id @default(cuid())
+  invoiceNumber String @unique // e.g. "INV-1007" — sequential, see generateInvoiceNumber()
+
+  // Optional link to the job this invoice bills for. Nullable so the
+  // office can also raise a standalone invoice (storage, cancellation
+  // fees) with no matching job sheet.
+  jobSheetId String?  @unique
+  jobSheet   JobSheet? @relation(fields: [jobSheetId], references: [id])
+
+  // --- customer (snapshot, same pattern as JobSheet/QuoteRequest) --------
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  billingAddress  String? @db.Text
+
+  issueDate DateTime  @default(now())
+  dueDate   DateTime?
+
+  // Percentage, e.g. 20 for 20% — 0 for a non-VAT-registered business.
+  vatRate Int @default(0)
+
+  subtotalPence   Int @default(0)
+  vatAmountPence  Int @default(0)
+  totalPence      Int @default(0)
+  amountPaidPence Int @default(0)
+
+  status InvoiceStatus @default(DRAFT)
+
+  notes        String? @db.Text // shown to the customer on the PDF
+  paymentTerms String? // e.g. "Due within 14 days"
+
+  sentAt DateTime?
+  paidAt DateTime?
+
+  lineItems InvoiceLineItem[]
+  payments  InvoicePayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([issueDate])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  description    String
+  quantity       Int @default(1)
+  unitPricePence Int
+  // quantity * unitPricePence, stored so historical invoices stay stable
+  // even if this record is later edited (same reasoning as label/value
+  // snapshots elsewhere in this schema).
+  amountPence Int
+
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+model InvoicePayment {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  amountPence Int
+  method      InvoicePaymentMethod @default(BANK_TRANSFER)
+  paidAt      DateTime             @default(now())
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("invoice_payments")
+}
+
+model JobCrewAssignment {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  crewId String
+  crew   Crew   @relation(fields: [crewId], references: [id])
+
+  role JobCrewRole @default(PORTER)
+
+  createdAt DateTime @default(now())
+
+  @@unique([jobSheetId, crewId])
+  @@map("job_crew_assignments")
+}
+
+model JobVehicleAssignment {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([jobSheetId, vehicleId])
+  @@map("job_vehicle_assignments")
+}
+
+model JobTimeLog {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  crewId String
+  crew   Crew   @relation(fields: [crewId], references: [id])
+
+  stage    JobStage
+  clockIn  DateTime
+  clockOut DateTime?
+  notes    String?
+
+  @@index([jobSheetId])
+  @@map("job_time_logs")
+}
+
+model JobPhoto {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  category JobPhotoCategory @default(OTHER)
+  // Stored as a base64 data URL — no external object storage is wired up
+  // yet. Swappable later behind the same repository method if the project
+  // moves to S3/Blob storage.
+  dataUrl String @db.Text
+  caption String?
+
+  createdAt DateTime @default(now())
+
+  @@index([jobSheetId])
+  @@map("job_photos")
+}
+
+model JobSignature {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  type       JobSignatureType
+  signedName String
+  dataUrl    String           @db.Text // base64 PNG from the signature pad
+
+  signedAt DateTime @default(now())
+
+  @@index([jobSheetId])
+  @@map("job_signatures")
+}
+
+model JobCharge {
+  id String @id @default(cuid())
+
+  jobSheetId String
+  jobSheet   JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+
+  label       String
+  amountPence Int
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([jobSheetId])
+  @@map("job_charges")
 }
 
 // ---------------------------------------------------------------------------

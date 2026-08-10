@@ -11,13 +11,19 @@ import type {
   QuoteStatus,
   InventoryItems,
 } from "@/domain/entities/quote-request";
-import type { Prisma, QuoteRequest as PrismaQuoteRequest } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 // The domain's string-literal unions use the exact same values as the Prisma
 // enums, so the cast is safe and there's no runtime mapping table to keep
 // in sync — see src/domain/entities/quote-request.ts for the source of truth.
 
-function toRecord(row: PrismaQuoteRequest): QuoteRequestRecord {
+const include = {
+  jobSheet: { select: { id: true, jobNumber: true, status: true } },
+} satisfies Prisma.QuoteRequestInclude;
+
+type QuoteRequestWithRelations = Prisma.QuoteRequestGetPayload<{ include: typeof include }>;
+
+function toRecord(row: QuoteRequestWithRelations): QuoteRequestRecord {
   return {
     id: row.id,
     reference: row.reference,
@@ -52,7 +58,8 @@ function toRecord(row: PrismaQuoteRequest): QuoteRequestRecord {
     office:
       row.propertyType === "OFFICE"
         ? {
-            size: row.officeSize ?? "SMALL",
+            size: row.officeSize ?? "",
+            sizeLabel: row.officeSizeLabel ?? row.officeSize ?? "",
             deskCount: row.deskCount ?? 0,
             hasItEquipment: row.hasItEquipment,
             hasMeetingRoom: row.hasMeetingRoom,
@@ -85,11 +92,18 @@ function toRecord(row: PrismaQuoteRequest): QuoteRequestRecord {
 
     packingService: row.packingService,
     packingType: row.packingType ?? undefined,
+    packingTypeLabel: row.packingTypeLabel ?? undefined,
 
     hasFragileItems: row.hasFragileItems,
     fragileDetails: row.fragileDetails ?? undefined,
 
     notes: row.notes ?? undefined,
+
+    customFields: (row.customFieldValues as Record<string, string | number | boolean> | null) ?? undefined,
+
+    jobSheet: row.jobSheet
+      ? { id: row.jobSheet.id, jobNumber: row.jobSheet.jobNumber, status: row.jobSheet.status }
+      : undefined,
   };
 }
 
@@ -116,6 +130,7 @@ export class PrismaQuoteRepository implements QuoteRepository {
         hasBalcony: input.flat?.hasBalcony ?? false,
 
         officeSize: input.office?.size,
+        officeSizeLabel: input.office?.sizeLabel,
         deskCount: input.office?.deskCount,
         hasItEquipment: input.office?.hasItEquipment ?? false,
         hasMeetingRoom: input.office?.hasMeetingRoom ?? false,
@@ -144,12 +159,19 @@ export class PrismaQuoteRepository implements QuoteRepository {
 
         packingService: input.packingService,
         packingType: input.packingType,
+        packingTypeLabel: input.packingTypeLabel,
 
         hasFragileItems: input.hasFragileItems,
         fragileDetails: input.fragileDetails,
 
         notes: input.notes,
+
+        customFieldValues:
+          input.customFields && Object.keys(input.customFields).length > 0
+            ? (input.customFields as Prisma.InputJsonValue)
+            : undefined,
       },
+      include,
     });
 
     return toRecord(row);
@@ -164,6 +186,7 @@ export class PrismaQuoteRepository implements QuoteRepository {
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
+        include,
       }),
       prisma.quoteRequest.count({ where }),
     ]);
@@ -172,7 +195,7 @@ export class PrismaQuoteRepository implements QuoteRepository {
   }
 
   async updateStatus(id: string, status: QuoteStatus): Promise<QuoteRequestRecord> {
-    const row = await prisma.quoteRequest.update({ where: { id }, data: { status } });
+    const row = await prisma.quoteRequest.update({ where: { id }, data: { status }, include });
     return toRecord(row);
   }
 
@@ -194,12 +217,12 @@ export class PrismaQuoteRepository implements QuoteRepository {
   }
 
   async findByReference(reference: string): Promise<QuoteRequestRecord | null> {
-    const row = await prisma.quoteRequest.findUnique({ where: { reference } });
+    const row = await prisma.quoteRequest.findUnique({ where: { reference }, include });
     return row ? toRecord(row) : null;
   }
 
   async findById(id: string): Promise<QuoteRequestRecord | null> {
-    const row = await prisma.quoteRequest.findUnique({ where: { id } });
+    const row = await prisma.quoteRequest.findUnique({ where: { id }, include });
     return row ? toRecord(row) : null;
   }
 }

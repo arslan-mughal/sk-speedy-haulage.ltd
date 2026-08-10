@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PrismaQuoteRepository } from "@/infrastructure/repositories/prisma-quote-repository";
 import { getSiteSettings } from "@/infrastructure/repositories/settings-repository";
+import { customFieldRepository } from "@/infrastructure/repositories/custom-field-repository";
 import { generateQuotePdf } from "@/infrastructure/pdf/generate-quote-pdf";
 
 const repository = new PrismaQuoteRepository();
@@ -16,8 +17,11 @@ export async function GET(
     return NextResponse.json({ error: "Quote not found" }, { status: 404 });
   }
 
-  const settings = await getSiteSettings();
-  const buffer = await generateQuotePdf(settings.name, record);
+  const [settings, customFieldsCatalog] = await Promise.all([
+    getSiteSettings(),
+    customFieldRepository.listAll(),
+  ]);
+  const buffer = await generateQuotePdf(settings.name, record, customFieldsCatalog);
 
   return new NextResponse(buffer, {
     headers: {

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PrismaQuoteRepository } from "@/infrastructure/repositories/prisma-quote-repository";
 import { listQuoteRequests } from "@/application/use-cases/list-quote-requests";
+import { customFieldRepository } from "@/infrastructure/repositories/custom-field-repository";
 import { QUOTE_STATUSES, type QuoteStatus } from "@/domain/entities/quote-request";
 import { statusConfig } from "@/presentation/components/admin/status-badge";
 import { LeadsTable } from "@/presentation/components/admin/leads-table";
 import { Pagination } from "@/presentation/components/admin/pagination";
-import { cn } from "@/lib/utils";
+import { TabList, TabLink } from "@/presentation/components/ui/tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +32,7 @@ export default async function AdminLeadsPage({
     page,
     pageSize: PAGE_SIZE,
   });
+  const customFieldsCatalog = await customFieldRepository.listAll();
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -50,31 +51,18 @@ export default async function AdminLeadsPage({
         <p className="mt-1 text-sm text-slate">{total} matching quote requests</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/leads"
-          className={cn(
-            "rounded-full px-4 py-2 text-sm font-medium",
-            !status ? "bg-ink text-cargo" : "bg-white text-ink/70 border border-ink/10"
-          )}
-        >
+      <TabList label="Filter leads by status">
+        <TabLink href="/admin/leads" active={!status}>
           All
-        </Link>
+        </TabLink>
         {QUOTE_STATUSES.map((s: QuoteStatus) => (
-          <Link
-            key={s}
-            href={`/admin/leads?status=${s}`}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium",
-              status === s ? "bg-ink text-cargo" : "bg-white text-ink/70 border border-ink/10"
-            )}
-          >
+          <TabLink key={s} href={`/admin/leads?status=${s}`} active={status === s}>
             {statusConfig[s].label}
-          </Link>
+          </TabLink>
         ))}
-      </div>
+      </TabList>
 
-      <LeadsTable key={`${status ?? "all"}-${page}`} records={records} />
+      <LeadsTable key={`${status ?? "all"}-${page}`} records={records} customFieldsCatalog={customFieldsCatalog} />
 
       <Pagination page={page} totalPages={totalPages} buildHref={buildHref} />
     </div>

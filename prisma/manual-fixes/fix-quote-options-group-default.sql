@@ -1,0 +1,1 @@
+ALTER TABLE "quote_options" ALTER COLUMN "group" DROP DEFAULT;

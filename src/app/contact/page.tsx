@@ -5,10 +5,13 @@ import { toTelHref } from "@/lib/format";
 import { Section, Container, Eyebrow } from "@/presentation/components/ui/layout-primitives";
 import { ContactForm } from "@/presentation/components/marketing/contact-form";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Get in touch with the Waypoint team — call, email, or send a message.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    title: "Contact",
+    description: `Get in touch with the ${settings.name} team — call, email, or send a message.`,
+  };
+}
 
 export default async function ContactPage() {
   const settings = await getSiteSettings();

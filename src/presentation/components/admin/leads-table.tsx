@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, MapPin, CalendarCheck, XCircle, CheckCircle2, FileDown } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, MapPin, CalendarCheck, XCircle, CheckCircle2, FileDown, ClipboardList } from "lucide-react";
 import type { QuoteRequestRecord, QuoteStatus } from "@/domain/entities/quote-request";
 import { QUOTE_STATUSES } from "@/domain/entities/quote-request";
+import type { CustomFieldRecord } from "@/domain/entities/custom-field";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { StatusBadge, statusConfig } from "@/presentation/components/admin/status-badge";
+import { JobStatusBadge } from "@/presentation/components/admin/job-status-badge";
+import type { JobStatus } from "@/domain/entities/job-sheet";
 import { ReplyBox } from "@/presentation/components/admin/reply-box";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,24 +23,41 @@ const floorLabels: Record<number, string> = {
   5: "5th floor",
 };
 
-function floorLabel(floor: number): string {
+function floorLabel(floor: number | undefined): string {
+  if (floor === undefined) return "—";
   return floorLabels[floor] ?? `${floor}th floor+`;
 }
 
 function propertySummary(lead: QuoteRequestRecord): string {
   if (lead.propertyType === "HOUSE" && lead.house) {
-    return `House · ${lead.house.bedrooms === 0 ? "Studio" : `${lead.house.bedrooms} bed`} · ${lead.house.floors} floor(s)`;
+    const beds = lead.house.bedrooms;
+    return `House · ${beds === undefined ? "? bed" : beds === 0 ? "Studio" : `${beds} bed`} · ${lead.house.floors ?? "?"} floor(s)`;
   }
   if (lead.propertyType === "FLAT" && lead.flat) {
-    return `Flat · ${lead.flat.bedrooms === 0 ? "Studio" : `${lead.flat.bedrooms} bed`}`;
+    const beds = lead.flat.bedrooms;
+    return `Flat · ${beds === undefined ? "? bed" : beds === 0 ? "Studio" : `${beds} bed`}`;
   }
   if (lead.propertyType === "OFFICE" && lead.office) {
-    return `Office · ${lead.office.deskCount} desks`;
+    return `Office · ${lead.office.sizeLabel || lead.office.size} · ${lead.office.deskCount ?? "?"} desks`;
   }
   return lead.propertyType;
 }
 
-export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
+/** Resolves a lead's raw customFields JSON (keyed by CustomField.key) against the current catalog for display. */
+function customAnswers(lead: QuoteRequestRecord, catalog: CustomFieldRecord[]) {
+  if (!lead.customFields) return [];
+  const byKey = new Map(catalog.map((f) => [f.key, f]));
+  return Object.entries(lead.customFields)
+    .map(([key, value]) => {
+      const field = byKey.get(key);
+      const label = field?.label ?? key;
+      const displayValue = typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+      return { label, value: displayValue };
+    })
+    .filter((a) => a.value.trim().length > 0);
+}
+
+export function LeadsTable({ records, customFieldsCatalog }: { records: QuoteRequestRecord[]; customFieldsCatalog: CustomFieldRecord[] }) {
   const [leads, setLeads] = useState(records);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -45,11 +66,18 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
     setUpdatingId(id);
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)));
     try {
-      await fetch("/api/admin/leads", {
+      const res = await fetch("/api/admin/leads", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
       });
+      if (res.ok) {
+        // Pick up the job sheet summary too — booking a lead auto-creates
+        // one server-side (see PATCH /api/admin/leads), so this is how the
+        // "View job sheet" link below appears without a page refresh.
+        const updated = (await res.json()) as QuoteRequestRecord;
+        setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
+      }
     } finally {
       setUpdatingId(null);
     }
@@ -178,7 +206,7 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                     <div>
                       <p className="font-medium text-ink">Packing service</p>
                       <p className="text-slate">
-                        {lead.packingService ? lead.packingType ?? "Requested" : "No"}
+                        {lead.packingService ? lead.packingTypeLabel ?? "Requested" : "No"}
                       </p>
                     </div>
                     <div>
@@ -215,9 +243,37 @@ export function LeadsTable({ records }: { records: QuoteRequestRecord[] }) {
                       <p className="mt-1 whitespace-pre-wrap text-slate">{lead.notes}</p>
                     </>
                   )}
+                  {(() => {
+                    const answers = customAnswers(lead, customFieldsCatalog);
+                    if (answers.length === 0) return null;
+                    return (
+                      <>
+                        <p className="mt-3 font-medium text-ink">Custom answers</p>
+                        <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
+                          {answers.map((a) => (
+                            <div key={a.label} className="text-xs">
+                              <dt className="text-slate">{a.label}</dt>
+                              <dd className="text-ink">{a.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="mt-5 flex flex-col gap-4 border-t border-ink/10 pt-4">
+                  {lead.jobSheet && (
+                    <Link
+                      href={`/admin/job-sheets/${lead.jobSheet.id}`}
+                      className="flex items-center gap-2 rounded-lg border border-route/20 bg-route-light/20 px-3 py-2 text-sm font-medium text-route hover:bg-route-light/40"
+                    >
+                      <ClipboardList className="h-4 w-4 shrink-0" />
+                      Job sheet {lead.jobSheet.jobNumber}
+                      <JobStatusBadge status={lead.jobSheet.status as JobStatus} />
+                      <span className="ml-auto text-xs">View →</span>
+                    </Link>
+                  )}
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="text-xs font-medium text-slate" htmlFor={`status-${lead.id}`}>
                       Update status

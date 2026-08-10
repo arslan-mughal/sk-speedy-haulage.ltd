@@ -12,7 +12,7 @@ export const DEFAULT_LEGAL_PAGES: LegalPage[] = [
   {
     slug: "privacy-policy",
     title: "Privacy Policy",
-    content: `This privacy policy explains how Waypoint Removals & Haulage ("we", "us", "our") collects, uses, and protects your personal information when you use this website or request a quote.
+    content: `This privacy policy explains how SK Speedy Removals & Haulage ("we", "us", "our") collects, uses, and protects your personal information when you use this website or request a quote.
 
 What we collect
 When you submit the contact form or the quote request wizard, we collect the information you provide — typically your name, email address, phone number, moving dates, and property or move details. We also collect standard technical information such as your IP address and browser type for security and spam-prevention purposes.
@@ -38,7 +38,7 @@ We may update this policy from time to time. The version on this page is always 
   {
     slug: "terms-conditions",
     title: "Terms & Conditions",
-    content: `These terms and conditions govern your use of this website and any quote request or booking made with Waypoint Removals & Haulage ("we", "us", "our").
+    content: `These terms and conditions govern your use of this website and any quote request or booking made with SK Speedy Removals & Haulage ("we", "us", "our").
 
 Quotes
 Quotes generated through our online quote wizard are estimates based on the information you provide. A final price is confirmed once we've reviewed the full details of your move, and may change if the actual scope of work differs from what was submitted (for example, additional items, restricted access, or a longer distance than stated).
@@ -64,7 +64,7 @@ Questions about these terms can be sent to us via our Contact page.`,
   {
     slug: "cookie-policy",
     title: "Cookie Policy",
-    content: `This cookie policy explains how Waypoint Removals & Haulage uses cookies and similar technologies on this website.
+    content: `This cookie policy explains how SK Speedy Removals & Haulage uses cookies and similar technologies on this website.
 
 What are cookies
 Cookies are small text files stored on your device that help websites function and, in some cases, remember your preferences or measure how the site is used.

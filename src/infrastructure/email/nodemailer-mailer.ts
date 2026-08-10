@@ -22,7 +22,7 @@ function getTransporter() {
 export class NodemailerMailer implements Mailer {
   async send({ to, subject, html, attachments }: SendEmailArgs): Promise<void> {
     await getTransporter().sendMail({
-      from: `"${process.env.SMTP_FROM_NAME ?? "Waypoint Removals"}" <${process.env.SMTP_USER}>`,
+      from: `"${process.env.SMTP_FROM_NAME ?? "SK Speedy Removals"}" <${process.env.SMTP_USER}>`,
       to,
       subject,
       html,

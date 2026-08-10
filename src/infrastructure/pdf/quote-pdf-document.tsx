@@ -1,5 +1,6 @@
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import type { QuoteRequestRecord } from "@/domain/entities/quote-request";
+import type { CustomFieldRecord } from "@/domain/entities/custom-field";
 import { formatDate } from "@/lib/format";
 
 const styles = StyleSheet.create({
@@ -58,11 +59,11 @@ const styles = StyleSheet.create({
   },
 });
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string | undefined }) {
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={styles.value}>{value || "—"}</Text>
     </View>
   );
 }
@@ -76,52 +77,67 @@ const floorLabels: Record<number, string> = {
   5: "5th floor",
 };
 
-function floorLabel(floor: number): string {
+function floorLabel(floor: number | undefined): string {
+  if (floor === undefined) return "—";
   return floorLabels[floor] ?? `${floor}th floor or higher`;
 }
 
-const officeSizeLabels: Record<string, string> = {
-  SMALL: "Small (1–10 desks)",
-  MEDIUM: "Medium (11–30 desks)",
-  LARGE: "Large (30+ desks)",
-};
-
-const packingTypeLabels: Record<string, string> = {
-  FULL: "Full packing service",
-  PARTIAL: "Partial packing (fragile items only)",
-  MATERIALS_ONLY: "Packing materials only",
-};
-
 function propertySummary(record: QuoteRequestRecord): string {
   if (record.propertyType === "HOUSE" && record.house) {
-    return `House · ${record.house.bedrooms === 0 ? "Studio" : `${record.house.bedrooms} bed`} · ${record.house.floors} floor(s)`;
+    const beds = record.house.bedrooms;
+    return `House · ${beds === undefined ? "? bed" : beds === 0 ? "Studio" : `${beds} bed`} · ${record.house.floors ?? "?"} floor(s)`;
   }
   if (record.propertyType === "FLAT" && record.flat) {
-    return `Flat · ${record.flat.bedrooms === 0 ? "Studio" : `${record.flat.bedrooms} bed`}`;
+    const beds = record.flat.bedrooms;
+    return `Flat · ${beds === undefined ? "? bed" : beds === 0 ? "Studio" : `${beds} bed`}`;
   }
   if (record.propertyType === "OFFICE" && record.office) {
-    return `Office · ${officeSizeLabels[record.office.size] ?? record.office.size} · ${record.office.deskCount} desks`;
+    return `Office · ${record.office.sizeLabel || record.office.size} · ${record.office.deskCount ?? "?"} desks`;
   }
   return record.propertyType;
+}
+
+/** Turns an item's admin-managed slug ("large-sofa") into readable text ("Large sofa"). */
+function prettifyKey(key: string): string {
+  const spaced = key.replace(/[-_]+/g, " ").trim();
+  return spaced.length > 0 ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : key;
 }
 
 /** Flattens a quantity-items object into a comma-separated "item x2" list. */
 function checkedList(checklist?: Record<string, number>): string {
   if (!checklist) return "—";
   const entries = Object.entries(checklist).filter(([, qty]) => qty > 0);
-  return entries.length ? entries.map(([key, qty]) => `${key} x${qty}`).join(", ") : "—";
+  return entries.length ? entries.map(([key, qty]) => `${prettifyKey(key)} x${qty}`).join(", ") : "—";
+}
+
+/** Resolves a lead's raw customFields JSON (keyed by CustomField.key) against the current catalog for display. */
+function customAnswers(record: QuoteRequestRecord, catalog: CustomFieldRecord[]) {
+  if (!record.customFields) return [];
+  const byKey = new Map(catalog.map((f) => [f.key, f]));
+  return Object.entries(record.customFields)
+    .map(([key, value]) => {
+      const field = byKey.get(key);
+      const label = field?.label ?? prettifyKey(key);
+      const displayValue = typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+      return { label, value: displayValue };
+    })
+    .filter((a) => a.value.trim().length > 0);
 }
 
 export function QuotePdfDocument({
   brandName,
   record,
+  customFieldsCatalog = [],
 }: {
   brandName: string;
   record: QuoteRequestRecord;
+  /** Full custom-field catalog (any step) — used to resolve record.customFields keys into their admin-set labels. */
+  customFieldsCatalog?: CustomFieldRecord[];
 }) {
   const houseInv = record.inventoryItems.house;
   const flatInv = record.inventoryItems.flat;
   const officeInv = record.inventoryItems.office;
+  const answers = customAnswers(record, customFieldsCatalog);
 
   return (
     <Document title={`Quote request ${record.reference}`}>
@@ -222,11 +238,7 @@ export function QuotePdfDocument({
         )}
         <Row
           label="Packing service"
-          value={
-            record.packingService
-              ? (record.packingType && packingTypeLabels[record.packingType]) || "Requested"
-              : "No"
-          }
+          value={record.packingService ? record.packingTypeLabel || "Requested" : "No"}
         />
         <Row label="Fragile / high-value items" value={record.hasFragileItems ? "Yes" : "No"} />
         {record.hasFragileItems && record.fragileDetails && (
@@ -239,6 +251,15 @@ export function QuotePdfDocument({
             <View style={styles.inventoryBox}>
               <Text style={styles.inventoryText}>{record.notes}</Text>
             </View>
+          </>
+        )}
+
+        {answers.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>Additional details</Text>
+            {answers.map((a) => (
+              <Row key={a.label} label={a.label} value={a.value} />
+            ))}
           </>
         )}
 

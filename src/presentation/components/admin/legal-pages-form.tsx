@@ -11,7 +11,7 @@ import {
 import type { LegalPage, LegalPageSlug } from "@/domain/entities/legal-page";
 import { TextField, TextAreaField } from "@/presentation/components/ui/form-fields";
 import { Button } from "@/presentation/components/ui/button";
-import { cn } from "@/lib/utils";
+import { TabList, TabButton } from "@/presentation/components/ui/tabs";
 
 const TAB_LABELS: Record<LegalPageSlug, string> = {
   "privacy-policy": "Privacy Policy",
@@ -93,29 +93,18 @@ export function LegalPagesForm({ initialPages }: { initialPages: LegalPage[] }) 
 
   return (
     <div className="flex flex-col gap-6">
-      <div
-        role="tablist"
-        aria-label="Legal pages"
-        className="flex flex-wrap gap-1 rounded-xl border border-ink/10 bg-white p-1"
-      >
+      <TabList label="Legal pages">
         {initialPages.map((page) => (
-          <button
+          <TabButton
             key={page.slug}
-            type="button"
-            role="tab"
-            aria-selected={activeSlug === page.slug}
+            active={activeSlug === page.slug}
             onClick={() => setActiveSlug(page.slug)}
-            className={cn(
-              "flex-1 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-sm font-semibold transition-colors sm:flex-none",
-              activeSlug === page.slug
-                ? "bg-ink text-cargo"
-                : "text-ink/60 hover:bg-ink/5 hover:text-ink"
-            )}
+            stretchOnMobile
           >
             {TAB_LABELS[page.slug]}
-          </button>
+          </TabButton>
         ))}
-      </div>
+      </TabList>
 
       {initialPages.map(
         (page) => activeSlug === page.slug && <LegalPageEditor key={page.slug} page={page} />

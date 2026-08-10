@@ -1,4 +1,4 @@
-# Waypoint Removals & Haulage
+# SK Speedy Removals & Haulage
 
 A UK removals and haulage company website: marketing site, a multistep
 instant-quote wizard with a real pricing engine, and an admin panel for
