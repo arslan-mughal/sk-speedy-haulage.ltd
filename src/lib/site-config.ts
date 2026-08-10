@@ -24,19 +24,18 @@ export const siteConfig = {
  * settings already show different values, they came from /admin/settings
  * and take precedence over everything here.
  */
-
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   name: "SK Speedy",
-  fullName: "SK Speedy Removels",
+  fullName: "SK Speedy Removals & Haulage",
   tagline: "Every move, mapped and handled with care.",
   description:
     "UK-wide removals and haulage for homes and offices. Send us your move details and we'll get back to you with a quote.",
-  phone: "44 7440 440127",
-  email: "info@skspeedyremovels.co.uk",
+  phone: "0800 123 4567",
+  email: "hello@skspeedyremovels.co.uk",
   whatsappNumber: undefined,
-  addressLine1: " ",
-  addressLocality: " ",
-  addressPostcode: " ",
+  addressLine1: "Unit 4, Riverside Trade Park",
+  addressLocality: "Birmingham",
+  addressPostcode: "B6 5RQ",
   hours: [
     { days: "Monday – Friday", time: "07:00 – 19:00" },
     { days: "Saturday", time: "08:00 – 16:00" },

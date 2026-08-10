@@ -23,7 +23,11 @@ export async function GET(
   ]);
   const buffer = await generateQuotePdf(settings.name, record, customFieldsCatalog);
 
-  return new NextResponse(buffer, {
+  // Buffer isn't structurally assignable to BodyInit under current
+  // TS/@types/node — Buffer<ArrayBufferLike> vs the DOM lib's stricter
+  // ArrayBufferView<ArrayBuffer>. Wrapping in Uint8Array copies the bytes
+  // into a plain, correctly-typed view that Response/NextResponse accept.
+  return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${record.reference}.pdf"`,
